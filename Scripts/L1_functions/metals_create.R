@@ -13,13 +13,14 @@
 # 24 Aug 26 add a line when reading in the maintenance log to accept different time formats
 # 15 Oct 26 Removed time from a select when making the data frame into a long format because that column is added later
 # 16 Oct 26 Moved the section to add times to the samples up so it can be used when you need to pivot longer and wider because we have multiple samples taken on the same day. 
-# 6 Nov 26 Corrected data frame calls for flags and columns that get carried from one data frame to the next to keep 3 flags
+# 6 Nov 26 Corrected data frame calls for flags and columns that get carried from one data frame to the next to keep 3 flags, DAK
+# 30 Nov 26 Deleted large chunks of old code, DAK
 
 # Purpose: convert metals data from the ICP-MS lab format to the format needed
 # for publication to EDI
 
 # 1. Read in Maintenance Log and Sample ID Key
-# 2. Compile the files from Jeff and add Site information
+# 2. Compile the files from raw ICP-MS and add Site information
 # 3. Read in the Time of sampling sheet and add to data frame
 # 4. Read in MRL and add flags
 # 5. Use Maintenance Log to flag or change observations
@@ -44,7 +45,7 @@ metals_qaqc <- function(directory,
 {
 
  # These are so I can run the function one step at a time and figure everything out.
- # Leave for now while still in figuring out mode
+ # Leave for troubleshooting
  # #directory = c("https://api.github.com/repos/CareyLabVT/Reservoirs/contents/Data/DataNotYetUploadedToEDI/Metals_Data/Raw_Data/2025/", "https://api.github.com/repos/CareyLabVT/Reservoirs/contents/Data/DataNotYetUploadedToEDI/Metals_Data/Raw_Data/2026/" )
  # directory = "./Data/DataNotYetUploadedToEDI/Metals_Data/Raw_Data/"
  # historic = "./Data/DataNotYetUploadedToEDI/Metals_Data/Raw_Data/historic_raw_2014_2019_w_unique_samp_campaign.csv"
@@ -422,22 +423,6 @@ metals_qaqc <- function(directory,
 
        ### 5.2 Actually remove values in the maintenance log from the data frame
        ## This is where information in the maintenance log gets removed.
-       # UPDatetime THE IF STATEMENTS BASED ON THE NECESSARY CRITERIA FROM THE MAINTENANCE LOG
-     
-     # for these dates, the dilution factor was changed to 20
-      # oopsieDigestionDates <- c(as.Date('2025-03-10'), as.Date('2025-03-24'),
-      #                          as.Date('2025-03-31'), as.Date('2025-04-07'),
-      #                          as.Date('2025-04-14'), as.Date('2025-04-21'),
-      #                          as.Date('2025-04-28'), as.Date('2025-05-05'),
-      #                          as.Date('2025-05-12'), as.Date('2025-05-19'),
-      #                          as.Date('2025-05-26'), as.Date('2025-06-02'),
-      #                          as.Date('2025-06-09'), as.Date('2025-06-16'),
-      #                          as.Date('2025-06-23'), as.Date('2025-06-30'),
-      #                          as.Date('2025-07-07'))
-      
-      # Date <- Sample_Date
-      # 
-      # '%!in%' <- function(x,y)!('%in%'(x,y))
 
        # replace relevant data with NAs and set flags while maintenance was in effect
        if(flag==1){
@@ -462,7 +447,7 @@ metals_qaqc <- function(directory,
      
      else if (flag == 99){
        # Sample was digested because there were particulates
-       # Dilution factor was messed up, now equals 20
+       # Dilution factor was messed up for some samples in 2025 (flagged 99), now equals 20
        
        raw_df[All, maintenance_cols] <- raw_df[All, maintenance_cols] * 22
        
@@ -574,89 +559,6 @@ metals_qaqc <- function(directory,
        names_glue = "{ifelse(.value == 'Conc', paste0(Metal, '_mgL'), paste0('Flag_', Metal, '_mgL'))}"
      )
    
-   
-
-   
-     
-   # old code below and the code above does the same thing but in a different way  
-   
-   # for ease of use, add year column to raw_df
-   # raw_df <-  raw_df |>
-   #   mutate(Year = year(Date)) |> 
-   #   left_join(MRL)  |>
-   #   mutate(Flag_Li_mgL = if_else(!is.na(Li_mgL) & Li_mgL <= MRL_Li_mgL, as.numeric(paste0(Flag_Li_mgL, 3, sep = '')), Flag_Li_mgL),
-   #          Flag_Na_mgL = if_else(!is.na(Na_mgL) & Na_mgL <= MRL_Na_mgL, as.numeric(paste0(Flag_Na_mgL, 3, sep = '')), Flag_Na_mgL),
-   #          Flag_Mg_mgL = if_else(!is.na(Mg_mgL) & Mg_mgL <= MRL_Mg_mgL, as.numeric(paste0(Flag_Mg_mgL, 3, sep = '')), Flag_Mg_mgL),
-   #          Flag_Al_mgL = if_else(!is.na(Al_mgL) & Al_mgL <= MRL_Al_mgL, as.numeric(paste0(Flag_Al_mgL, 3, sep = '')), Flag_Al_mgL),
-   #          Flag_Si_mgL = if_else(!is.na(Si_mgL) & Si_mgL <= MRL_Si_mgL, as.numeric(paste0(Flag_Si_mgL, 3, sep = '')), Flag_Si_mgL),
-   #          Flag_K_mgL = if_else(!is.na(K_mgL) & K_mgL <= MRL_K_mgL, as.numeric(paste0(Flag_K_mgL, 3, sep = '')), Flag_K_mgL),
-   #          Flag_Ca_mgL = if_else(!is.na(Ca_mgL) & Ca_mgL <= MRL_Ca_mgL, as.numeric(paste0(Flag_Ca_mgL, 3, sep = '')), Flag_Ca_mgL),
-   #          Flag_Fe_mgL = if_else(!is.na(Fe_mgL) & Fe_mgL <= MRL_Fe_mgL, as.numeric(paste0(Flag_Fe_mgL, 3, sep = '')), Flag_Fe_mgL),
-   #          Flag_Mn_mgL = if_else(!is.na(Mn_mgL) & Mn_mgL <= MRL_Mn_mgL, as.numeric(paste0(Flag_Mn_mgL, 3, sep = '')), Flag_Mn_mgL),
-   #          Flag_Cu_mgL = if_else(!is.na(Cu_mgL) & Cu_mgL <= MRL_Cu_mgL, as.numeric(paste0(Flag_Cu_mgL, 3, sep = '')), Flag_Cu_mgL),
-   #          Flag_Sr_mgL = if_else(!is.na(Sr_mgL) & Sr_mgL <= MRL_Sr_mgL, as.numeric(paste0(Flag_Sr_mgL, 3, sep = '')), Flag_Sr_mgL),
-   #          Flag_Ba_mgL = if_else(!is.na(Ba_mgL) & Ba_mgL <= MRL_Ba_mgL, as.numeric(paste0(Flag_Ba_mgL, 3, sep = '')), Flag_Ba_mgL))
-   # 
-   # 
-   # # flag minimum reporting level
-   # for(j in colnames(raw_df|>select(Li_mgL:Ba_mgL))) {
-   # 
-   # # If value negative set to minimum reporting level
-   # 
-   #   # If value negative and was digested flag with both
-   #   raw_df[c(which(raw_df[,j]<0 & raw_df[,paste0("Flag_",j)]==4)),paste0("Flag_",j)] <- 34
-   # 
-   #   # If value negative flag
-   #   raw_df[c(which(raw_df[,j]<0 & raw_df[,paste0("Flag_",j)]!=34)),paste0("Flag_",j)] <- 3
-   #   
-   #   ### ABP do a quick fix 
-   #   
-   #   # get the year
-   #  # ColYear <- raw_df[,"Date"] %>% 
-   #  #   mutate(Date = year(as.POSIXlt(Date, format = "%Y-%d-%m"))) %>% 
-   #  #   rename('Year' = 'Date')
-   # 
-   # # get the minimum detection level
-   # # MRL_value <- as.numeric(MRL[which(MRL[,"Year"] == ColYear)])
-   #   
-   #   # get the MRL value that 
-   #   MRL <- raw_df[,]
-   # 
-   # # If value is less than MRL and has been digested then flag both  and will set to MRL later
-   # raw_df[c(which(raw_df[,j]<=MRL_value & raw_df[,paste0("Flag_",j)]==4)),paste0("Flag_",j)] <- 34
-   # 
-   # # If value is less than MRL the flag and will set to MRL later
-   # raw_df[c(which(raw_df[,j]<=MRL_value & raw_df[,paste0("Flag_",j)]!=34 & raw_df[,paste0("Flag_",j)]!=4)),paste0("Flag_",j)] <- 3
-
-   # # replace the negative values or below MRL with the MRL
-   # raw_df[c(which(raw_df[,j]<=MRL_value)),j] <- MRL_value
-
-   # # Get the sd and the mean for flagging
-   # sd_value <- sd(as.numeric(unlist(raw_df[j])), na.rm = TRUE) # get the minimum detection level
-   # 
-   # mean_value <- mean(as.numeric(unlist(raw_df[j])), na.rm = TRUE)
-
-   
-   # for 2025 data: not flagging samples 3sd above the mean
-   
-   # Some samples are 3sd above the mean and we processed with a non-standard method, aka digestion
-   # raw_df[c(which(raw_df[,j]>=mean_value + (sd_value*3) & raw_df[,paste0("Flag_",j)]==4)),paste0("Flag_",j)] <- 46
-   
-   # Now flagging observations that were not digested and are 3sd above the mean
-   # raw_df[c(which(raw_df[,j]>=mean_value + (sd_value*3) & raw_df[,paste0("Flag_",j)]!=46)),paste0("Flag_",j)] <- 6
-
-   # print(j)
-   # print("mean")
-   # print(mean_value)
-   # print("sd")
-   # print(sd_value)
-   # print("MRL value")
-   # print(MRL_value)
-
-  # }
-
-
-   # ABP come back here to figure out pivot wider
    # Pivot the data wider so that there is a T_element and and S_element
 
   wed <- long_raw_df |>
@@ -691,21 +593,6 @@ metals_qaqc <- function(directory,
       )
   }
   
-  
-
-  # rename the Flag column
-  # Change the column headers so they match what is already on EDI. Take out the "Conc_
-
-  # raw_df <- wed |>
-  #   rename_with(~gsub("Conc_", "", colnames(wed)))
-    # mutate(
-    #   clean_site = Site,
-    #   Site = ifelse(Site==100.1, 100, Site)
-    # )
-
- 
-
-
    #### 6. Switch observations if total and soluble samples were mixed up ####
 
    # Determine if totals and soluble samples were switched.
@@ -811,69 +698,6 @@ metals_qaqc <- function(directory,
   
   print("fixed switched samples")
   
-  # older code
-#   for(l in c('T_Fe_mgL', 'T_Mn_mgL', 'T_Al_mgL')){
-#     wed[,paste0("Check_",colnames(wed[l]))] <- "0"  #creates Check column + name of variable
-#     #MRL_value <- as.numeric(MRL[1,gsub("T_|S_","",l)]) # get the minimum detection level
-#     #switch_threshold <- MRL_value*3
-# 
-#     # Puts "SWITCHED" in the Check column if the soluble concentration is greater than the totals plus three times the MRLA;s
-#     wed[ which( wed[,l]+wed[,paste0('tenpercent_',l)] < wed[,gsub("T_", "S_", l)]),paste0("Check_",colnames(wed[l]) ) ] <- "SWITCHED"
-#   }
-# 
-# 
-#   ## assign rows where all three variables were switched
-#   wed$switch_all <- 0
-#   for (i in 1:nrow(wed)){
-#   if (wed[i,'Check_T_Fe_mgL'] == 'SWITCHED' &
-#       wed[i,'Check_T_Mn_mgL'] == 'SWITCHED' &
-#       wed[i,'Check_T_Al_mgL'] == 'SWITCHED' &
-#       wed[i,'Flag_T_Fe_mgL'] != 3 & # add 34
-#       wed[i,'Flag_T_Mn_mgL'] != 3 &
-#       wed[i,'Flag_T_Al_mgL'] != 3){
-#     
-#     # add a one to the column
-#     wed[i,'switch_all'] <- 1
-#   }
-# }
-# 
-#   for(l in colnames(wed|>select(starts_with(c("T_"))))) {
-#     wed[which(wed[,'switch_all'] == 1), c(l,gsub("T_", "S_", l)) ] <-
-#       wed[which(wed[,'switch_all'] == 1), c(gsub("T_", "S_", l), l)]
-#   }
-# 
-#   
-#   # now that all rows have been switched, check to see if solubles are greater than totals
-#   for (i in colnames(wed|>select(starts_with('T_')))) {
-#     wed[c(which(wed[,i]+wed[,paste0('fivepercent_',i)] < wed[,gsub("T_", "S_", i)] & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]!=6)), paste0("Flag_", i)] <- 9
-#     wed[c(which(wed[,i]+wed[,paste0('fivepercent_',i)] < wed[,gsub("T_", "S_", i)] & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]==6)), paste0("Flag_", i)] <- 69
-#   }
-# 
-#   for (i in colnames(wed|>select(starts_with(c('S_'))))) {
-#     wed[c(which(wed[paste0("Flag_", gsub('S_', 'T_', i))] == 9 & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]!=6)), paste0("Flag_", i)] <- 9
-#     wed[c(which(wed[paste0("Flag_", gsub('S_', 'T_', i))] == 69 & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]!=6)), paste0("Flag_", i)] <- 9
-#     wed[c(which(wed[paste0("Flag_", gsub('S_', 'T_', i))] == 9 & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]==6)), paste0("Flag_", i)] <- 69
-#     wed[c(which(wed[paste0("Flag_", gsub('S_', 'T_', i))] == 69 & wed[paste0("Flag_",i)]!=1 & wed[paste0("Flag_",i)]==6)), paste0("Flag_", i)] <- 69
-#   }
-#   
-#   print("fixed switched samples")
-  
-  #raw_df[c(which(is.na(raw_df[,j]) & is.na(raw_df[paste0("Flag_",j)]))),paste0("Flag_",j)] <- 1
-   # for(l in colnames(raw_df|>select(starts_with(c("T_"))))) {
-   #   #for loop to create new columns in data frame
-   #   raw_df[,paste0("Check_",colnames(raw_df[l]))] <- 0 #creates Check column + name of variable
-   #
-   #   MRL_value <- as.numeric(MRL[1,gsub("T_|S_","",j)]) # get the minimum detection level
-   #
-   #   # Puts "SWITCHED" in the Check column if the soluble concentration is greater than the totals plus the MRL
-   #   raw_df[T_Al_mgLc(which(raw_df[,l]+MRL_value<raw_df[,gsub("T_", "S_", l)])),paste0("Check_",colnames(raw_df[l]))] <- "SWITCHED"
-   #
-   #   # Swap the observations from the totals and solubles if the Check column is labeled "SWITCHED"
-   #
-   #   raw_df[c(which(raw_df[,paste0("Check_",l)]=="SWITCHED")), c(l,gsub("T_", "S_", l)) ] <-
-   #     raw_df[c(which(raw_df[,paste0("Check_",l)]=="SWITCHED")), c(gsub("T_", "S_", l), l)]
-   # }
-
   # Flag all Na in the data frame again
   tsc <- wed |> select(starts_with("T_"), starts_with("S_")) |> colnames()
   

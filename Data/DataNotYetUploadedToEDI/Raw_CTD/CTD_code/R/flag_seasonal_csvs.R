@@ -1,5 +1,5 @@
 #' 
-#' @author Abigail Lewis. Updated by ABP 26 April 2024, ASL 30 April 2024, ABP 07 Jan 2025 and 26 Jan 25
+#' @author Abigail Lewis. Updated by ABP 26 April 2024, ASL 30 April 2024, ABP 07 Jan 2025 and 26 Jan 25, KKH 25Nov26
 #' @title flag_seasonal_csvs
 #' @description This function loads the saved CTD csv from this year (or multiple years) and adds data flags
 #' 
@@ -200,7 +200,17 @@ flag_seasonal_csvs <- function(ctd_season_csvs = "../CTD_season_csvs",
     # NOTE: I THINK we do NOT want to change this link in future revisions, given our decision in 2024 to 
     # Re-process all casts 2018-present rather than pulling the most recent data on EDI
     # NOTE: With the new EDI protocols, we might need to change this link. 
-    ctd_edi <- read_csv("https://pasta.lternet.edu/package/data/eml/edi/200/13/27ceda6bc7fdec2e7d79a6e4fe16ffdf")
+    #name_of_data_file  <- paste0("EDI_URL_here_dontchangeanythingelse","?key=",myEDIAccessKey)
+    
+    #this is the access key that you need to prove you are human to EDI 
+    myEDIAccessKey <- "yltMpS4UEIk12AvB9L7OL5uRiG0"
+    
+    #only change the url to get wq data
+    ctd_edi_data  <- paste0("https://pasta.lternet.edu/package/data/eml/edi/200/13/27ceda6bc7fdec2e7d79a6e4fe16ffdf","?key=",myEDIAccessKey) 
+    
+    #read in 
+    ctd_edi <- read_csv(ctd_edi_data)
+     #ctd_edi <- read_csv("https://pasta.lternet.edu/package/data/eml/edi/200/13/27ceda6bc7fdec2e7d79a6e4fe16ffdf")
     
     # Force time to New York with daylight savings observed to merge with the current file
       ctd_edi$DateTime <- force_tz(ctd_edi$DateTime, tzone = "America/New_York")

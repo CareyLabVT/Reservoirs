@@ -250,6 +250,7 @@ FCR,100,0.1,T,Metals,15,7/15/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally h
 FCR,100,0.1,T,Metals,15,9/2/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
 BVR,50,6,T,Metals,23,10/7/2024,Ca_mgL,Ca_mgL,6,observation seems abnormally high.
 BVR,50,6,S,Metals,24,10/7/2024,Ca_mgL,Ca_mgL,6,observation seems abnormally high.
+FCR,1,0.1,S,Metals,72,8/12/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
 BVR,50,6,T,Metals,23,8/19/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
 BVR,50,0.1,S,Metals,20,6/3/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
 FCR,100,0.1,T,Metals,15,6/3/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
@@ -322,6 +323,8 @@ CCR,50,21,T,Metals,57,7/23/2025,Na_mgL,Na_mgL,6,observation seems abnormally hig
 FCR,50,9,T,Metals,13,7/28/2025,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
 FCR,100,0.1,T,Metals,15,7/28/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
 FCR,100,0.1,T,Metals,15,8/4/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+CCR,101,0.1,T,Metals,79,8/6/2026,Si_mgL,Si_mgL,6,observation seems abnormally low.
+CCR,101,0.1,S,Metals,80,8/6/2026,Si_mgL,Si_mgL,6,observation seems abnormally low.
 FCR,100,0.1,T,Metals,15,8/11/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
 FCR,100,0.1,S,Metals,16,8/11/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
 CCR,50,0.1,S,Metals,38,9/30/2025,Al_mgL,Al_mgL,6,observation seems abnormally high.

@@ -1,0 +1,845 @@
+---
+title: "Stage_qaqc_streamlined"
+author: "AEB"
+date: "2026-11-20"
+output: html_document
+---
+---
+title: "Stage_QAQC"
+author: "AEB, ABP, and DWH"
+date: "2026-01-22"
+output: html_document
+---
+
+Edits: ABP - changed the barometric pressure to average to get 10 more observations. Calculated depth using the relationship between hydro static pressure and height of the water column. Changed flags - added 2 for missing data, 3 for negative water level and changed to 0, 5 for negative pressure but not changed. Put the code in to run through the maintenance column. For comparing the water level to manual measurements used the closest observation as opposed to the average.
+
+AEB - Made script functional for multiple PT site inputs, convert to elevation instead of water depth
+
+AEB - Workflow revision, with edits by Claude Sonnet 5.5 - Reorganized into one linear workflow (below). Key changes: sites are combined from a list (no `assign()`/`ls()`); every file is read once; timestamps are parsed directly into EST; all data are put on a regular 10-minute grid per site *before* flagging so missing rows get flag 2; the deployment log (datum/offset) is joined before the maintenance log; maintenance removals propagate to corrected pressure and stage; water density comes from temperature; gap filling is done on **elevation** (not height above sensor) and includes gaps caused by maintenance or missing barometric pressure; all flags are guaranteed non-NA; manual checks are matched to the closest PT observation; files are written at the very end, after the QA plots.
+
+## Workflow
+
+1. Config and helper functions
+2. Import all PT files (GitHub) -> EST timestamps, unit conversion, serial numbers
+3. Clean: round to 10 min, remove duplicates, build a regular 10-min grid per site
+4. Join deployment log (datum + offset per deployment)
+5. Apply maintenance log (flag 1 removals, flag 4 adjustments)
+6. Barometric correction (met station on the dam)
+7. Water column height (temperature-based density), elevation, flags
+8. Gap fill (< 3 h) on elevation
+9. Final dataset + flag checks
+10. Visual QA (final series, manual measurements, residuals)
+11. Write files
+
+## Flag definitions
+
+Data Flags are reported for each variable in the data set.
+
+0 = No Flag
+
+1 = Data removed and set to NA due to maintenance (also used when the sensor was not deployed). Applies to the sensor variables (`HOBO_Abs_Pres_kPa`, `Temp_C`) and flows through to corrected pressure and stage. Never applied to barometric pressure (separate sensor).
+
+2 = Missing data; either stream pressure or atmospheric correction pressure
+
+3 = Negative water level (not used in this script: negative water levels are kept, see flag 5)
+
+4 = Correction applied to the data
+
+5 = Negative corrected pressure but left in data set
+
+6 = Flow value outside of range of flow measurements used in rating curve calculations (not used in this script)
+
+7 = Data interpolated for gaps \< 3 hours. Written as a trailing digit after the flag that describes *why* the value was missing: **17** = gap caused by maintenance, then interpolated; **27** = gap caused by missing data (including missing barometric pressure), then interpolated.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE)
+
+# here must be loaded last: lubridate also exports a function called here()
+pacman::p_load(tidyverse, lubridate, httr2, jsonlite, plotly, rLakeAnalyzer, zoo,
+               gsheet, htmltools, here)
+```
+
+## 1. Config and helpers
+
+Everything a person might need to change lives in this chunk.
+
+```{r config}
+# ---- Load personal EDI API ---------------------------------------------------------------
+edi_key <- Sys.getenv('EDI_ACCESS_KEY')
+
+#This needs to be modified to be flexible! 
+# ---- Time zones ---------------------------------------------------------------
+tz_out   <- "EST"               # all timestamps here and in the output are fixed UTC-5 (no DST)
+log_tz   <- "EST"               # time zone of timestamps typed into the maintenance + deployment logs
+field_tz <- "America/New_York"  # watch time used on manual stage measurements (EDT in summer)
+
+# ---- Sampling and gap filling -------------------------------------------------
+timestep_min  <- 10
+max_gap_hours <- 3
+# 17 consecutive missing steps = valid observations at most 3 h apart
+max_gap_steps <- ceiling(max_gap_hours * 60 / timestep_min) - 1
+
+# ---- Physics / conventions ----------------------------------------------------
+g <- 9.81  # m/s2
+
+# ---- Sites (keep Reservoir / Site / folder together on one row) ----------------
+sites <- tibble(
+  Reservoir = "CCR",
+  Site      = c("101", "301", "1001", "1002"),
+  folder    = c("HPB_waterlevel", "CCR_301", "CCR_1001", "CCR_1002")
+)
+gh_api_base <- "https://api.github.com/repos/CareyLabVT/ManualDownloadsSCCData/contents/CCR_manual_downloads/CCR_Hobos/"
+
+# ---- Input files --------------------------------------------------------------
+met_cache <- "C:/Users/abate/OneDrive/Desktop/met1.csv"   # local cache of dam met station data
+
+# UPDATE FOLDER EACH YEAR
+log_dir         <- here::here("Data", "DataAlreadyUploadedtoEDI", "EDIProductionFiles",
+                              "MakeEML_CCR_Inflow", "2026")
+maint_log_file  <- file.path(log_dir, "pt_maintenancelog_2024_2026.csv")
+deploy_log_file <- file.path(log_dir, "pt_deploymentlog_2024_2026.csv")
+
+stage_sheet_url <- "https://docs.google.com/spreadsheets/d/1OOh1QfOad3ez_Hk4Sl8ziPYxmWWcoSv1GNeuJkrFec8"
+
+# ---- Output -------------------------------------------------------------------
+out_dir        <- "."
+stage_out_file <- "pt_stage_2024_2026.csv"
+maint_out_file <- "pt_maintenancelog_2024_2026_new.csv"   # EDI-formatted copy of the maintenance log
+files_out_file <- "pt_file_inventory.csv"             # which source file / serial number went in
+write_outputs  <- TRUE
+drop_na_rows   <- TRUE   # drop time steps where stage is still NA (as requested); FALSE keeps the full grid
+
+# ---- QA -----------------------------------------------------------------------
+match_tol_min <- 30      # a manual measurement is matched to the closest PT observation within this many minutes
+
+sensor_cols   <- c("HOBO_Abs_Pres_kPa", "Temp_C")   # columns collected by the HOBO (barometric pressure is NOT one)
+allowed_flags <- c(0:7, 17, 27)
+```
+
+```{r helpers}
+require_cols <- function(df, cols, df_name) {
+  miss <- setdiff(cols, names(df))
+  if (length(miss)) stop(df_name, " is missing required column(s): ", paste(miss, collapse = ", "), call. = FALSE)
+  invisible(df)
+}
+
+# Parse timestamps typed into the logs (as character) into tz_out; stop on anything unparseable
+parse_log_time <- function(x, what) {
+  out <- parse_date_time(x, orders = c("mdY HM", "mdY HMS", "mdY"), tz = log_tz, quiet = TRUE)
+  bad <- !is.na(x) & is.na(out)
+  if (any(bad)) stop("Could not parse ", what, ": ", paste(head(x[bad], 5), collapse = "; "), call. = FALSE)
+  with_tz(out, tz_out)
+}
+
+# Table of how many times each flag value was used, per site and variable. NA flags show up as flag_NA.
+flag_summary <- function(df) {
+  df |>
+    select(any_of("Site"), starts_with("Flag_")) |>
+    pivot_longer(starts_with("Flag_"), names_to = "variable", values_to = "flag") |>
+    group_by(across(any_of(c("Site", "variable", "flag")))) |>
+    summarise(n = n(), .groups = "drop") |>
+    arrange(flag) |>
+    pivot_wider(names_from = flag, values_from = n, names_prefix = "flag_", values_fill = 0L) |>
+    arrange(across(any_of(c("Site", "variable"))))
+}
+
+# One plotly panel per site (WebGL). 
+plot_ts_by_site <- plot_ts_by_site <- function(df, y, title, hover = NULL, flag = NULL, zero_line = FALSE, site_order = sites$Site) {
+  sites_in <- intersect(site_order, unique(df$Site))
+  if (length(sites_in) == 0) return(plotly_empty())
+  flag_levels <- if (!is.null(flag)) sort(unique(df[[flag]])) else NULL
+  pal <- if (!is.null(flag)) {
+    setNames(hcl.colors(max(length(flag_levels), 3), "Dark 3")[seq_along(flag_levels)], as.character(flag_levels))
+  }
+  plots <- lapply(seq_along(sites_in), function(k) {
+    d <- df[df$Site == sites_in[k] & !is.na(df[[y]]), ]
+    if (nrow(d) == 0) return(plotly_empty())
+    txt <- if (!is.null(hover)) {
+      paste0("DateTime: ", format(d$DateTime, "%Y-%m-%d %H:%M"), "<br>", hover, ": ", d[[hover]])
+    }
+    hi <- if (is.null(txt)) "x+y" else "text"
+    p <- if (is.null(flag)) {
+      plot_ly(d, x = ~DateTime) |>
+        add_markers(y = d[[y]], marker = list(size = 3), text = txt, hoverinfo = hi,
+                    name = paste("Site", sites_in[k]), showlegend = FALSE)
+    } else {
+      plot_ly(d, x = ~DateTime) |>
+        add_markers(y = d[[y]], marker = list(size = 3), text = txt, hoverinfo = hi,
+                    color = factor(d[[flag]], levels = flag_levels), colors = pal,
+                    showlegend = (k == 1))
+    }
+    p |> layout(yaxis = list(title = paste("Site", sites_in[k])),
+                xaxis = list(hoverformat = "%Y-%m-%d %H:%M"))
+  })
+  out <- subplot(plots, nrows = length(plots), shareX = FALSE, titleY = TRUE) |>
+    layout(title = title, showlegend = !is.null(flag)) |>
+    toWebGL()
+  if (zero_line) {
+    out <- out |> layout(shapes = list(list(type = "line", x0 = 0, x1 = 1, xref = "paper",
+                                            y0 = 0, y1 = 0, line = list(dash = "dash", color = "gray"))))
+  }
+  out
+}
+
+#static plotting for faster processing
+plot_static_by_site <- function(df, y, title, flag = NULL, site_order = sites$Site) {
+  d <- df |>
+    filter(!is.na(.data[[y]]), Site %in% site_order) |>
+    mutate(Site = factor(Site, levels = site_order))
+  p <- ggplot(d, aes(x = DateTime, y = .data[[y]])) +
+    facet_wrap(~ Site, ncol = 1, scales = "free", labeller = label_both) +
+    theme_bw() + labs(title = title, y = y)
+  if (is.null(flag)) {
+    p + geom_point(size = 0.2)
+  } else {
+    p + geom_point(aes(color = factor(.data[[flag]])), size = 0.2) +
+      labs(color = "Flag") + guides(color = guide_legend(override.aes = list(size = 2)))
+  }
+}
+
+
+# Consistency checks on the flag columns of the final data
+flag_map <- c(HOBO_Abs_Pres_kPa  = "Flag_HOBO_Abs_Pres_kPa",
+              BP_Average_kPa     = "Flag_BP_Average_kPa",
+              corrected_Pres_kPa = "Flag_corrected_Pres_kPa",
+              stage_elev_m       = "Flag_stage_elev_m",
+              Temp_C             = "Flag_Temp_C")
+
+check_flags <- function(df) {
+  flag_cols <- unname(flag_map)
+  na_n <- vapply(df[flag_cols], function(x) sum(is.na(x)), numeric(1))
+  if (any(na_n > 0)) stop("NA flags found in: ", paste(names(na_n)[na_n > 0], collapse = ", "), call. = FALSE)
+  bad_n <- vapply(df[flag_cols], function(x) sum(!x %in% allowed_flags), numeric(1))
+  if (any(bad_n > 0)) stop("Unexpected flag values in: ", paste(names(bad_n)[bad_n > 0], collapse = ", "), call. = FALSE)
+  for (v in names(flag_map)) {
+    f <- df[[flag_map[[v]]]]
+    n_unflagged_na <- sum(is.na(df[[v]]) & !f %in% c(1, 2))
+    n_flagged_val  <- sum(!is.na(df[[v]]) & f %in% c(1, 2))
+    if (n_unflagged_na + n_flagged_val > 0) {
+      warning(v, ": ", n_unflagged_na, " NA value(s) without flag 1/2 and ", n_flagged_val,
+              " value(s) carrying flag 1/2", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
+```
+
+## 2. Import all PT data
+
+Pulls every .csv in each site's GitHub folder. Each file is read once. The timestamp is parsed in the time zone stated in the file header (GMT-04 or GMT-05) and converted to EST. Temperature is converted to °C and pressure to kPa from the units in the column headers. Rows that have a timestamp but no pressure *and* no temperature (HOBO event rows such as "Host Connected") are not observations and are dropped here; real missing steps come back as flag 2 when the grid is built.
+
+```{r import}
+read_hobo_file <- function(file_url, file_name) {
+  df <- read_csv(file_url, skip = 1, col_types = cols(.default = col_character()),
+                 locale = locale(encoding = "UTF-8"), name_repair = "minimal",
+                 show_col_types = FALSE)
+  col_names <- names(df)
+
+  dt_col   <- str_subset(col_names, "Date Time")[1]
+  temp_col <- str_subset(col_names, "^Temp")[1]
+  pres_col <- str_subset(col_names, "Abs Pres")[1]
+  if (anyNA(c(dt_col, temp_col, pres_col)))
+    stop("could not find all of the 'Date Time', 'Temp' and 'Abs Pres' columns")
+
+  # time zone stated in the header, e.g. "Date Time, GMT-04:00"
+  tz_code <- str_match(dt_col, "GMT([+-]\\d{2})")[, 2]
+  if (is.na(tz_code) || !tz_code %in% c("-04", "-05"))
+    stop("unrecognised time zone in header: ", dt_col)
+  file_tz <- c("-04" = "Etc/GMT+4", "-05" = "Etc/GMT+5")[[tz_code]]
+
+  # units from the headers, e.g. "Temp, °C (LGR S/N: ...)" and "Abs Pres, kPa (LGR S/N: ...)"
+  temp_unit <- str_match(temp_col, "Temp,\\s*([^\\s(]+)")[, 2]
+  pres_unit <- str_match(pres_col, "Abs Pres,\\s*([^\\s(]+)")[, 2]
+  if (is.na(temp_unit) || is.na(pres_unit)) stop("could not read units from the column headers")
+
+  to_C <- if (str_detect(temp_unit, "F$")) {
+    function(x) (x - 32) * 5 / 9
+  } else if (str_detect(temp_unit, "C$")) {
+    identity
+  } else stop("unrecognised temperature unit: ", temp_unit)
+
+  to_kPa <- switch(tolower(pres_unit),
+                   "kpa" = identity,
+                   "psi" = function(x) x * 6.89476,
+                   stop("unrecognised pressure unit: ", pres_unit))
+
+  serial <- str_extract(paste(col_names, collapse = " "), "(?<=LGR S/N: )\\d+")
+
+  out <- tibble(
+    source_file       = file_name,
+    serial_number     = serial,
+    DateTime          = with_tz(parse_date_time(df[[dt_col]],
+                                                orders = c("mdy IMS p", "mdy HMS", "mdy IM p", "mdy HM"),
+                                                tz = file_tz, quiet = TRUE), tz_out),
+    HOBO_Abs_Pres_kPa = to_kPa(as.numeric(df[[pres_col]])),
+    Temp_C            = to_C(as.numeric(df[[temp_col]]))
+  )
+
+  bad_dt <- is.na(out$DateTime) & !is.na(df[[dt_col]])
+  if (any(bad_dt)) warning(file_name, ": ", sum(bad_dt), " timestamp(s) could not be parsed and were dropped", call. = FALSE)
+
+  out |> filter(!is.na(DateTime), !(is.na(HOBO_Abs_Pres_kPa) & is.na(Temp_C)))
+}
+
+import_site <- function(Reservoir, Site, folder) {
+  req <- request(paste0(gh_api_base, folder)) |>
+    req_headers(Accept = "application/vnd.github+json") |>
+    req_retry(max_tries = 3)
+  pat <- Sys.getenv("GITHUB_PAT")                      # optional: raises the GitHub API rate limit
+  if (nzchar(pat)) req <- req_auth_bearer_token(req, pat)
+
+  listing <- req |> req_perform() |> resp_body_json(simplifyVector = TRUE)
+  if (!is.data.frame(listing)) stop("unexpected GitHub response for folder ", folder)
+  if (nrow(listing) >= 1000) warning("Folder ", folder, " lists 1000+ files; the GitHub contents API truncates there")
+
+  csvs <- listing |> filter(type == "file", str_detect(name, regex("\\.csv$", ignore_case = TRUE)))
+  if (nrow(csvs) == 0) {
+    warning("No .csv files found for Site ", Site, " (", folder, ")")
+    return(NULL)
+  }
+
+  map2(csvs$download_url, csvs$name, function(u, n) {
+    tryCatch(read_hobo_file(u, n),
+             error = function(e) {
+               warning("SKIPPED ", n, " (Site ", Site, "): ", conditionMessage(e), call. = FALSE)
+               NULL
+             })
+  }) |>
+    bind_rows() |>
+    mutate(Reservoir = .env$Reservoir, Site = .env$Site)
+}
+
+hobo_raw_all <- pmap(sites, import_site) |> bind_rows()
+if (nrow(hobo_raw_all) == 0) stop("No PT data were imported")
+
+```
+
+```{r raw-plot}
+plot_static_by_site(hobo_raw_all, "HOBO_Abs_Pres_kPa", "Raw absolute pressure by site (hover shows source file)")#, hover = "source_file")
+
+#if want hover to see source file, run this plot instead
+# plot_ts_by_site(hobo_raw_all, "HOBO_Abs_Pres_kPa", "Raw absolute pressure by site (hover shows source file)", hover = "source_file")
+
+```
+
+## 3. Clean and regularize
+
+Timestamps are rounded to the 10-minute grid (a warning reports how many were off-grid), duplicates from overlapping downloads are removed (a warning is raised if duplicates disagree), and each site gets a complete 10-minute time series. Rows that were not collected become NA and are flagged 2 below.
+
+```{r clean}
+# 1) off-grid check, then round
+off_grid <- minute(hobo_raw_all$DateTime) %% timestep_min != 0 | second(hobo_raw_all$DateTime) != 0
+if (any(off_grid)) {
+  warning(sum(off_grid), " observation(s) were not on a ", timestep_min, "-minute boundary and were rounded. By site: ",
+          paste(names(table(hobo_raw_all$Site[off_grid])), table(hobo_raw_all$Site[off_grid]), sep = "=", collapse = ", "),
+          call. = FALSE)
+}
+
+hobo_clean <- hobo_raw_all |>
+  select(Reservoir, Site, DateTime, HOBO_Abs_Pres_kPa, Temp_C, source_file) |>
+  mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes")))
+
+# 2) duplicates (overlapping downloads) - make sure they actually agree before dropping
+dup_check <- hobo_clean |>
+  group_by(Reservoir, Site, DateTime) |>
+  filter(n() > 1) |>
+  summarise(n_obs = n(),
+            values_differ = n_distinct(round(HOBO_Abs_Pres_kPa, 4)) > 1 | n_distinct(round(Temp_C, 4)) > 1,
+            .groups = "drop")
+if (any(dup_check$values_differ)) {
+  warning(sum(dup_check$values_differ), " duplicated timestamp(s) have DIFFERENT values; the first file's value was kept. ",
+          "Inspect hobo_clean / dup_check.", call. = FALSE)
+}
+n_before <- nrow(hobo_clean)
+hobo_clean <- hobo_clean |>
+  arrange(Reservoir, Site, DateTime) |>
+  distinct(Reservoir, Site, DateTime, .keep_all = TRUE) |>
+  select(-source_file)
+cat(n_before - nrow(hobo_clean), "duplicate rows removed;", nrow(hobo_clean), "rows kept\n")
+```
+
+```{r clean-plots}
+plot_static_by_site(hobo_clean, "HOBO_Abs_Pres_kPa", "Deduplicated raw pressure (kPa)")
+plot_static_by_site(hobo_clean, "Temp_C", "Deduplicated raw temperature (C)")
+```
+
+```{r grid}
+# complete 10-minute grid per site (min to max of that site's data)
+grid <- hobo_clean |>
+  group_by(Reservoir, Site) |>
+  summarise(DateTime = list(seq(min(DateTime), max(DateTime), by = paste(timestep_min, "min"))),
+            .groups = "drop") |>
+  unnest(DateTime)
+
+hobo_grid <- grid |>
+  left_join(hobo_clean, by = c("Reservoir", "Site", "DateTime")) |>
+  arrange(Reservoir, Site, DateTime)
+
+hobo_grid |>
+  group_by(Site) |>
+  summarise(grid_rows = n(), rows_with_data = sum(!is.na(HOBO_Abs_Pres_kPa) | !is.na(Temp_C)),
+            rows_missing = grid_rows - rows_with_data) |>
+  knitr::kable()
+```
+
+## 4. Deployment log
+
+The deployment log gives `datum` (arbitrary but uniform reference elevation, m) and `offset` (sensor position relative to the datum, m) for every deployment. Datum and offset are looked up per time step, so a datum that changes between deployments is handled automatically. Time steps outside every deployment window have no datum and are treated as "sensor not deployed" (flag 1) in the next step.
+
+```{r deployment}
+deploy_log <- read_csv(deploy_log_file, col_types = cols(.default = col_character()), show_col_types = FALSE)
+require_cols(deploy_log, c("Reservoir", "Site", "TIMESTAMP_start", "TIMESTAMP_end", "datum", "offset"), "deployment log")
+
+far_future <- ymd_hms("2100-01-01 00:00:00", tz = tz_out)   # blank end = still deployed
+
+deploy_log <- deploy_log |>
+  mutate(Site   = str_trim(as.character(Site)),
+         start  = parse_log_time(TIMESTAMP_start, "deployment TIMESTAMP_start"),
+         end    = coalesce(parse_log_time(TIMESTAMP_end, "deployment TIMESTAMP_end"), far_future),
+         datum  = as.numeric(datum),
+         offset = as.numeric(offset)) |>
+  select(Reservoir, Site, start, end, datum, offset)
+
+if (anyNA(deploy_log[c("start", "datum", "offset")])) stop("Deployment log has a missing start, datum or offset", call. = FALSE)
+
+overlap <- deploy_log |>
+  arrange(Reservoir, Site, start) |>
+  group_by(Reservoir, Site) |>
+  filter(start < lag(end)) |>
+  ungroup()
+if (nrow(overlap) > 0) stop("Overlapping deployments in the deployment log:\n",
+                            paste(capture.output(print(as.data.frame(overlap))), collapse = "\n"), call. = FALSE)
+
+no_deploy <- setdiff(sites$Site, deploy_log$Site)
+if (length(no_deploy)) warning("No deployments in the log for site(s): ", paste(no_deploy, collapse = ", "), call. = FALSE)
+
+n_before <- nrow(hobo_grid)
+hobo <- hobo_grid |>
+  left_join(deploy_log, by = join_by(Reservoir, Site, DateTime >= start, DateTime < end)) |>
+  select(-start, -end) |>
+  mutate(deployed = !is.na(datum))
+if (nrow(hobo) != n_before) stop("Deployment join changed the number of rows - check for overlapping deployments", call. = FALSE)
+
+# initial flags: 0 where a value exists, 2 where it was not collected
+hobo <- hobo |>
+  mutate(Flag_HOBO_Abs_Pres_kPa = if_else(is.na(HOBO_Abs_Pres_kPa), 2, 0),
+         Flag_Temp_C            = if_else(is.na(Temp_C), 2, 0))
+
+hobo |>
+  group_by(Site) |>
+  summarise(rows = n(), rows_in_a_deployment = sum(deployed), rows_not_deployed = sum(!deployed)) |>
+  knitr::kable()
+```
+
+## 5. Maintenance log
+
+Applied to the raw sensor values *before* the barometric correction so that removals and adjustments flow through to corrected pressure and stage.
+
+- **Flag 1** removes **both** sensor variables (`HOBO_Abs_Pres_kPa` and `Temp_C`) for the window, regardless of the parameter columns in the log. Barometric pressure is never touched.
+- **Flag 4** applies `adjustment_code` to the columns named by `start_parameter`:`end_parameter` (limited to the sensor columns). The code is evaluated with the objects `hobo`, `Time` (rows in the window), `maintenance_cols`, and `update_value` available, as in the previous version.
+- Flag 4 rows are processed first and flag 1 rows last, so a removal always wins over an adjustment.
+- Time steps when the sensor was not deployed (no deployment window) are also removed and flagged 1.
+
+```{r maintenance}
+maint_log <- read_csv(maint_log_file, col_types = cols(.default = col_character()), show_col_types = FALSE)
+require_cols(maint_log, c("Site", "TIMESTAMP_start", "TIMESTAMP_end", "flag", "start_parameter",
+                          "end_parameter", "update_value", "adjustment_code"), "maintenance log")
+
+maint_log <- maint_log |>
+  mutate(log_row         = row_number(),
+         Site            = str_trim(as.character(Site)),
+         TIMESTAMP_start = parse_log_time(TIMESTAMP_start, "maintenance TIMESTAMP_start"),
+         TIMESTAMP_end   = parse_log_time(TIMESTAMP_end, "maintenance TIMESTAMP_end"),
+         flag            = as.numeric(flag),
+         update_value    = as.numeric(update_value))
+
+# columns from start_parameter to end_parameter (either may be blank -> just the other one)
+resolve_cols <- function(df_names, cs, ce) {
+  if (is.na(cs) && is.na(ce)) return(character(0))
+  if (is.na(cs)) cs <- ce
+  if (is.na(ce)) ce <- cs
+  i <- match(c(cs, ce), df_names)
+  if (anyNA(i)) return(character(0))
+  df_names[i[1]:i[2]]
+}
+
+apply_maintenance_log <- function(hobo, maint_log, sensor_cols) {
+  maint_log <- maint_log |> arrange(desc(flag), log_row)   # flag 4 first, flag 1 last (removal wins)
+  applied <- vector("list", nrow(maint_log))
+
+  for (i in seq_len(nrow(maint_log))) {
+    site_id         <- maint_log$Site[i]
+    start           <- maint_log$TIMESTAMP_start[i]
+    end             <- maint_log$TIMESTAMP_end[i]
+    flag            <- maint_log$flag[i]
+    update_value    <- maint_log$update_value[i]
+    adjustment_code <- maint_log$adjustment_code[i]
+
+    if (is.na(start) && is.na(end)) {
+      warning("Maintenance log row ", maint_log$log_row[i], " has no start and no end time; skipped", call. = FALSE)
+      next
+    }
+
+    # rows of THIS site inside THIS window (blank start = from beginning, blank end = to end of data)
+    Time <- hobo$Site == site_id &
+      (is.na(start) | hobo$DateTime >= start) &
+      (is.na(end)   | hobo$DateTime <= end)
+    if ("Reservoir" %in% names(maint_log) && !is.na(maint_log$Reservoir[i])) {
+      Time <- Time & hobo$Reservoir == maint_log$Reservoir[i]
+    }
+
+    if (flag == 1) {
+      maintenance_cols <- sensor_cols
+      hobo[Time, maintenance_cols] <- NA
+      hobo[Time, paste0("Flag_", maintenance_cols)] <- 1
+
+    } else if (flag == 4) {
+      maintenance_cols <- intersect(resolve_cols(names(hobo), maint_log$start_parameter[i],
+                                                 maint_log$end_parameter[i]), sensor_cols)
+      if (length(maintenance_cols) == 0 || is.na(adjustment_code)) {
+        warning("Maintenance log row ", maint_log$log_row[i], " (flag 4): no sensor column or no adjustment_code; skipped. ",
+                "Flag 4 can only adjust ", paste(sensor_cols, collapse = ", "), " here.", call. = FALSE)
+        next
+      }
+      new_vals <- tryCatch(eval(parse(text = adjustment_code)),
+                           error = function(e) stop("Maintenance log row ", maint_log$log_row[i],
+                                                    ": adjustment_code failed: ", conditionMessage(e), call. = FALSE))
+      hobo[Time, maintenance_cols] <- new_vals
+      for (cc in maintenance_cols) {   # flag 4 only where a value exists and nothing else was already flagged
+        fc  <- paste0("Flag_", cc)
+        idx <- Time & !is.na(hobo[[cc]]) & hobo[[fc]] == 0
+        hobo[[fc]][idx] <- 4
+      }
+
+    } else {
+      warning("Flag ", flag, " used in maintenance log row ", maint_log$log_row[i],
+              " is not defined in the L1 script. Talk to Austin and Adrienne if you get this message", call. = FALSE)
+      next
+    }
+
+    applied[[i]] <- tibble(log_row = maint_log$log_row[i], Site = site_id, flag = flag,
+                           start = start, end = end, rows_affected = sum(Time))
+  }
+  list(data = hobo, applied = bind_rows(applied))
+}
+
+res <- apply_maintenance_log(hobo, maint_log, sensor_cols)
+hobo <- res$data
+knitr::kable(res$applied)
+
+# rows with no deployment: sensor was not in the water -> removed, flag 1
+undeployed <- !hobo$deployed
+hobo[undeployed, sensor_cols] <- NA
+hobo[undeployed, paste0("Flag_", sensor_cols)] <- 1
+
+# EDI-formatted copy of the log (written at the end)
+maint_log_edi <- maint_log |>
+  select(-log_row) |>
+  mutate(across(c(TIMESTAMP_start, TIMESTAMP_end), ~ format(.x, "%Y-%m-%d %H:%M", tz = tz_out)))
+
+knitr::kable(flag_summary(hobo |> select(Site, starts_with("Flag_"))))
+```
+
+## 6. Barometric pressure correction
+
+The HOBO PTs are not vented, so the air pressure from the met station on the dam is subtracted. Barometric pressure is **not** interpolated: gaps stay NA, are flagged 2, and make corrected pressure NA (flag 2). The water level for short gaps caused by this is filled later on the stage series.
+
+```{r barometric}
+if (file.exists(met_cache)) {
+  ccr_met1 <- read_csv(met_cache, col_types = cols(DateTime = col_character(), .default = col_guess()),
+                       show_col_types = FALSE)
+} else {
+  # Cache not found: rebuild it from EDI + GitHub
+  ccr_met_edi <- read_csv(paste0("https://pasta.lternet.edu/package/data/eml/edi/1105/4/8ebf27393ccafe518328468a260d2e18?key=", edi_key),
+                          show_col_types = FALSE)
+  ccr_met_git <- read_csv("https://raw.githubusercontent.com/FLARE-forecast/CCRE-data/refs/heads/ccre-dam-data-qaqc/ccre_met_L1.csv",
+                          show_col_types = FALSE)
+  ccr_met1 <- ccr_met_edi |>
+    select(-starts_with("Note")) |>                       # remove note columns to bind
+    bind_rows(ccr_met_git) |>
+    filter(DateTime >= as.POSIXct("2023-01-01", tz = "UTC")) |>   # trims to dates of interest for PT deployments
+    mutate(DateTime = format(DateTime, "%Y-%m-%d %H:%M:%S"))
+  dir.create(dirname(met_cache), recursive = TRUE, showWarnings = FALSE)
+  write_csv(ccr_met1, met_cache)
+}
+
+ccr_met1 <- ccr_met1 |>
+  mutate(DateTime = parse_date_time(DateTime, orders = c("Ymd HMS", "Ymd HM", "Ymd"), tz = tz_out, quiet = TRUE))
+if (any(is.na(ccr_met1$DateTime))) warning(sum(is.na(ccr_met1$DateTime)), " met station timestamps could not be parsed", call. = FALSE)
+
+ccr_met <- ccr_met1 |>
+  select(DateTime, BP_Average_kPa, Flag_BP_Average_kPa) |>
+  filter(Flag_BP_Average_kPa == 0, !is.na(DateTime), !is.na(BP_Average_kPa)) |>   # keep only good rows
+  mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
+  group_by(DateTime) |>
+  summarise(BP_Average_kPa = mean(BP_Average_kPa, na.rm = TRUE), .groups = "drop")
+
+if (min(ccr_met$DateTime) > min(hobo$DateTime) || max(ccr_met$DateTime) < max(hobo$DateTime)) {
+  warning("Met data (", min(ccr_met$DateTime), " to ", max(ccr_met$DateTime), ") do not cover the full PT record (",
+          min(hobo$DateTime), " to ", max(hobo$DateTime), "); uncovered times will be flagged 2", call. = FALSE)
+}
+
+n_before <- nrow(hobo)
+hobo <- hobo |>
+  left_join(ccr_met, by = "DateTime") |>
+  mutate(
+    Flag_BP_Average_kPa     = if_else(is.na(BP_Average_kPa), 2, 0),
+    corrected_Pres_kPa      = HOBO_Abs_Pres_kPa - BP_Average_kPa,
+    Flag_corrected_Pres_kPa = case_when(
+      Flag_HOBO_Abs_Pres_kPa == 1 ~ 1,   # removed (maintenance / not deployed)
+      is.na(corrected_Pres_kPa)   ~ 2,   # pressure or barometric pressure missing
+      corrected_Pres_kPa < 0      ~ 5,   # negative, kept in the data set
+      Flag_HOBO_Abs_Pres_kPa == 4 ~ 4,   # adjusted through the maintenance log
+      TRUE                        ~ 0))
+if (nrow(hobo) != n_before) stop("Barometric join changed the number of rows", call. = FALSE)
+```
+
+```{r corrected-plot}
+plot_static_by_site(hobo, "corrected_Pres_kPa", "Corrected pressure (kPa) by site, coloured by flag",
+                flag = "Flag_corrected_Pres_kPa")
+```
+
+## 7. Water column height, elevation, and stage flags
+
+Height of the water column above the sensor from hydrostatic pressure, p = rho * g * h, so h = p / (rho * g). Density comes from the water temperature (salinity assumed 0).
+
+Elevation of the water surface = sensor elevation + water column height, with sensor elevation = `datum +  offset` (set in the config chunk).
+
+```{r stage}
+hobo <- hobo |>
+  mutate(
+    water_density_kgm3 = rLakeAnalyzer::water.density(Temp_C),
+    stage_m            = (corrected_Pres_kPa * 1000) / (water_density_kgm3 * g),   # water column above the sensor (m)
+    stage_elev_m       = datum + offset + stage_m,
+    Flag_stage_elev_m  = case_when(
+      Flag_corrected_Pres_kPa == 1          ~ 1,
+      is.na(stage_elev_m)                   ~ 2,
+      Flag_corrected_Pres_kPa %in% c(4, 5)  ~ Flag_corrected_Pres_kPa,
+      TRUE                                  ~ 0))
+
+knitr::kable(flag_summary(hobo |> select(Site, starts_with("Flag_"))))
+```
+
+## 8. Gap fill (< 3 hours) on elevation
+
+Every run of missing stage up to `max_gap_steps` time steps is linearly interpolated **on elevation** (so a change of datum/offset between deployments cannot distort the result). This covers gaps caused by maintenance (flag 1 -> **17**), missing data and missing barometric pressure (flag 2 -> **27**). Longer gaps stay NA. Only the stage variable is filled; the other variables keep their original NA + flag.
+
+```{r gapfill}
+fill_gaps <- function(y, x, maxgap) {
+  if (sum(!is.na(y)) < 2) return(y)
+  zoo::na.approx(y, x = x, maxgap = maxgap, na.rm = FALSE)
+}
+
+stage_filled <- hobo |>
+  arrange(Reservoir, Site, DateTime) |>
+  group_by(Reservoir, Site) |>
+  mutate(
+    stage_elev_filled = fill_gaps(stage_elev_m, as.numeric(DateTime), max_gap_steps),
+    Flag_stage_elev_m = if_else(is.na(stage_elev_m) & !is.na(stage_elev_filled),
+                                as.numeric(paste0(Flag_stage_elev_m, 7)),   # 1 -> 17, 2 -> 27
+                                Flag_stage_elev_m),
+    stage_elev_m      = stage_elev_filled) |>
+  ungroup()
+```
+
+## 9. Final data set
+
+```{r final}
+stage_final <- stage_filled |>
+  select(Reservoir, Site, DateTime, HOBO_Abs_Pres_kPa, BP_Average_kPa, corrected_Pres_kPa,
+         stage_elev_m, Temp_C, Flag_HOBO_Abs_Pres_kPa, Flag_BP_Average_kPa,
+         Flag_corrected_Pres_kPa, Flag_stage_elev_m, Flag_Temp_C)
+
+# what is about to be dropped (so nothing disappears silently)
+if (drop_na_rows) {
+  dropped <- stage_final |>
+    filter(is.na(stage_elev_m)) |>
+    count(Site, Flag_stage_elev_m, name = "rows_dropped")
+  cat("Rows dropped because stage is still NA (gap > ", max_gap_hours, " h, maintenance, not deployed):\n", sep = "")
+  print(as.data.frame(dropped))
+  stage_final <- stage_final |> filter(!is.na(stage_elev_m))
+}
+
+check_flags(stage_final)   # stops if any flag is NA or has an unexpected value
+
+knitr::kable(flag_summary(stage_final))
+```
+
+## 10. Visual QA
+
+### Final stage elevation, coloured by flag
+
+Look for: sensor out of water (flat lines, jumps), odd steps at deployment boundaries, and where interpolated points (17/27) sit.
+
+```{r final-plot}
+plot_ts_by_site(stage_final, "stage_elev_m", "Gap-filled water surface elevation (m) by site, coloured by flag",
+                flag = "Flag_stage_elev_m")
+```
+
+### Manual stage measurements
+
+Manual measurements are taken from the datum (negative when measuring down to the water surface, positive when measuring up). Each one is converted to elevation with the datum of the deployment that was active at that time, and matched to the **closest actual PT observation** (not an interpolated point) within `match_tol_min` minutes. Field times are watch time (`America/New_York`) and are converted to EST.
+
+```{r manual}
+stage_checks_raw <- gsheet::gsheet2tbl(stage_sheet_url)
+require_cols(stage_checks_raw, c("Reservoir", "Site", "DateTime", "manual_depth_m"), "manual stage sheet")
+
+stage_checks <- stage_checks_raw |>
+  transmute(Reservoir      = as.character(Reservoir),
+            Site           = str_trim(as.character(Site)),
+            DateTime_field = as.character(DateTime),
+            DateTime       = with_tz(parse_date_time(DateTime_field,
+                                                     orders = c("mdY HM", "mdY HMS", "mdY", "Ymd HMS", "Ymd HM", "Ymd"),
+                                                     tz = field_tz, quiet = TRUE), tz_out),
+            manual_depth_m = as.numeric(manual_depth_m)) |>
+  filter(!is.na(manual_depth_m))
+
+if (any(is.na(stage_checks$DateTime))) {
+  warning(sum(is.na(stage_checks$DateTime)), " manual measurement date(s) could not be parsed and were ignored", call. = FALSE)
+  stage_checks <- filter(stage_checks, !is.na(DateTime))
+}
+
+stage_checks <- stage_checks |>
+  semi_join(distinct(stage_final, Reservoir, Site), by = c("Reservoir", "Site")) |>
+  left_join(deploy_log, by = join_by(Reservoir, Site, DateTime >= start, DateTime < end)) |>
+  mutate(manual_elev_m = datum + manual_depth_m)   # measured from the datum: - if down to the water, + if up
+
+# closest actual PT observation (excludes interpolated points)
+pt_obs <- stage_final |>
+  filter(Flag_stage_elev_m %in% c(0, 4, 5)) |>
+  select(Reservoir, Site, DateTime, stage_elev_m)
+
+nearest_idx <- function(t, obs_t) {          # both numeric seconds, obs_t sorted ascending
+  i  <- findInterval(t, obs_t)               # last observation at or before t (0 if none)
+  lo <- pmax(i, 1)
+  hi <- pmin(i + 1, length(obs_t))
+  ifelse(abs(t - obs_t[lo]) <= abs(obs_t[hi] - t), lo, hi)
+}
+
+offset_check <- stage_checks |>
+  group_by(Reservoir, Site) |>
+  group_modify(function(chk, key) {
+    o <- pt_obs |> filter(Reservoir == key$Reservoir, Site == key$Site) |> arrange(DateTime)
+    if (nrow(o) == 0) {
+      return(chk |> mutate(PT_DateTime = as.POSIXct(NA, tz = tz_out), stage_elev_m = NA_real_, lag_min = NA_real_))
+    }
+    i <- nearest_idx(as.numeric(chk$DateTime), as.numeric(o$DateTime))
+    chk |> mutate(PT_DateTime  = o$DateTime[i],
+                  stage_elev_m = o$stage_elev_m[i],
+                  lag_min      = as.numeric(difftime(PT_DateTime, DateTime, units = "mins")))
+  }) |>
+  ungroup() |>
+  mutate(matched = !is.na(lag_min) & abs(lag_min) <= match_tol_min & !is.na(manual_elev_m),
+         resid_m = if_else(matched, stage_elev_m - manual_elev_m, NA_real_))   # PT - manual
+
+cat(sum(offset_check$matched), "of", nrow(offset_check), "manual measurements matched a PT observation within",
+    match_tol_min, "minutes\n")
+
+# those that could not be compared, and why
+offset_check |>
+  filter(!matched) |>
+  mutate(reason = case_when(is.na(datum) ~ "no deployment active at the measurement time",
+                            TRUE         ~ "no PT observation within tolerance")) |>
+  select(Reservoir, Site, DateTime, manual_depth_m, reason) |>
+  knitr::kable(caption = "Manual measurements not compared")
+
+# Residual summary per site. 
+offset_check |>
+  filter(matched) |>
+  group_by(Reservoir, Site) |>
+  summarise(n = n(),
+            median_resid_m = median(resid_m),
+            mean_resid_m   = mean(resid_m),
+            sd_resid_m     = sd(resid_m),
+            max_abs_resid_m = max(abs(resid_m)),
+            .groups = "drop") |>
+  knitr::kable(digits = 3, caption = "PT minus manual (m), by site")
+```
+
+```{r manual-plots}
+# PT series with manual measurements overlaid in red
+overlay <- lapply(intersect(sites$Site, unique(stage_final$Site)), function(s) {
+  d   <- filter(stage_final, Site == s)
+  chk <- filter(offset_check, Site == s)
+  plot_ly() |>
+    add_trace(x = d$DateTime, y = d$stage_elev_m, type = "scattergl", mode = "markers",
+              marker = list(size = 3, color = "black"), name = "Stage") |>
+    add_trace(x = chk$DateTime, y = chk$manual_elev_m, type = "scattergl", mode = "markers",
+              marker = list(size = 7, color = "red"), name = "Manual") |>
+    layout(yaxis = list(title = paste("Site", s)), xaxis = list(hoverformat = "%Y-%m-%d %H:%M"))
+})
+subplot(overlay, nrows = length(overlay), titleY = TRUE) |>
+  layout(title = "Stage (black) with manual measurements (red), by site", showlegend = FALSE)
+
+# residuals (PT - manual)
+resid_df <- filter(offset_check, matched)
+if (nrow(resid_df) > 0) {
+  plot_ts_by_site(resid_df, "resid_m", "Residuals (PT - manual, m) by site", hover = "manual_elev_m", zero_line = TRUE)
+}
+```
+
+### Optional extra QA plots (set `eval = TRUE` to run)
+
+PT stage with water temperature. Use it to spot (1) the PT coming out of the water (drastic temperature change, larger diurnal swings, flat-lined stage), (2) site-visit measurements that do not line up, (3) gaps or odd jumps.
+
+```{r optional-temp-plot, eval=FALSE}
+htmltools::tagList(lapply(intersect(sites$Site, unique(stage_final$Site)), function(s) {
+  d <- filter(stage_final, Site == s)
+  plot_ly() |>
+    add_trace(x = d$DateTime, y = d$stage_elev_m, type = "scattergl", mode = "markers",
+              marker = list(size = 3, color = "black"), name = "Stage (m)") |>
+    add_trace(x = d$DateTime, y = d$Temp_C, type = "scattergl", mode = "lines",
+              line = list(color = "blue"), yaxis = "y2", name = "Temp (C)") |>
+    layout(title = paste("Site", s), yaxis = list(title = "Stage elevation (m)"),
+           yaxis2 = list(title = "Temp (C)", overlaying = "y", side = "right"))
+}))
+```
+
+Compare stage with precipitation from the dam met station (rain is summed to 10-minute totals).
+
+```{r optional-rain-plot, eval=FALSE}
+ccr_rain <- ccr_met1 |>
+  filter(!is.na(DateTime)) |>
+  mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
+  group_by(DateTime) |>
+  summarise(Rain_mm = sum(Rain_Total_mm, na.rm = TRUE), .groups = "drop")
+
+htmltools::tagList(lapply(intersect(sites$Site, unique(stage_final$Site)), function(s) {
+  d <- stage_final |> filter(Site == s) |> left_join(ccr_rain, by = "DateTime")
+  plot_ly() |>
+    add_trace(x = d$DateTime, y = d$stage_elev_m, type = "scattergl", mode = "lines", name = "Stage (m)") |>
+    add_trace(x = d$DateTime, y = d$Rain_mm, type = "bar", yaxis = "y2", name = "Rain (mm)",
+              marker = list(color = "blue")) |>
+    layout(title = paste("Site", s), yaxis = list(title = "Stage elevation (m)"),
+           yaxis2 = list(title = "Rain (mm / 10 min)", overlaying = "y", side = "right"))
+}))
+```
+
+USGS reference gage (needs the dataRetrieval package; gauge height is in feet).
+
+```{r optional-usgs, eval=FALSE}
+# ref_site <- "USGS-02055100"
+# USGS_Ref <- dataRetrieval::read_waterdata_continuous(
+#   monitoring_location_id = ref_site,
+#   parameter_code = "00065",
+#   properties = c("time", "value", "unit_of_measure"),
+#   time = paste0(min(stage_final$DateTime), "/", max(stage_final$DateTime))
+# )
+# USGS_Ref <- USGS_Ref |> mutate(stage_m = value * 0.3048)
+```
+
+## 11. Write files
+
+Written last so that all QA output can be reviewed first. Timestamps are written as EST clock times (`YYYY-MM-DD HH:MM:SS`).
+
+```{r write}
+if (write_outputs) {
+  stage_out <- stage_final |>
+    mutate(DateTime = format(DateTime, "%Y-%m-%d %H:%M:%S", tz = tz_out))
+
+  write_csv(stage_out, file.path(out_dir, stage_out_file), na = "NA")
+  #write_csv(maint_log_edi, file.path(out_dir, maint_out_file), quote = "all")
+  
+  cat("Wrote", stage_out_file, "(", nrow(stage_out), "rows ),", maint_out_file, "to", normalizePath(out_dir), "\n")
+}
+```

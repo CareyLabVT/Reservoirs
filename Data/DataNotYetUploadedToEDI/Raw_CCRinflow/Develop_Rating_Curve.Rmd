@@ -13,10 +13,12 @@ knitr::opts_chunk$set(echo = TRUE)
 #load packages
 pacman::p_load(tidyverse, lubridate, here, dataRetrieval, plotly)
 
+edi_key <- Sys.getenv('EDI_ACCESS_KEY')
+
 #Define which site/timeframe
 res <- "CCR"
 site <- 301
-time_start <- as.POSIXct("2024-01-10 00:00:00", tz = "EST")
+time_start <- as.POSIXct("2026-07-20 00:00:00", tz = "EST")
 time_end <- as.POSIXct("2027-01-01 00:00:00", tz = "EST")
 curve_name <- 1 #update numbering as develop new RC for each site
 
@@ -32,17 +34,9 @@ iter <- "All"
 
 #discrete Q
 flowmate <- read_csv("C:/Users/abate/OneDrive/Documents/Github/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ManualDischarge/2026/manual-discharge_2019_2025.csv")
-  #read_csv("#https://pasta.lternet.edu/package/data/eml/edi/454/9/0e7fe16623a1ad2a67774c23ce8a29d8?key=yltMpS4UEIk12AvB9L7OL5uRiG0")
 
-# #add in most recent Q measurements
-# flowmate <- add_row(
-#   flowmate,
-#   Reservoir = res,
-#   Site = site,
-#   DateTime = as.POSIXct("2026-02-17 12:30:00", tz = "America/New_York"), 
-#   Flow_cms = 0.0453300,
-#   Flag_DateTime = 0,
-#   Flag_Flow_cms = 0)
+flowmate_pub <- read_csv(paste0("https://pasta.lternet.edu/package/data/eml/edi/454/9/0e7fe16623a1ad2a67774c23ce8a29d8?key=", edi_key))
+
 
 # set timezone to American/New_york
 flowmate$DateTime <- force_tz(as.POSIXct(flowmate$DateTime), tz = "America/New_York")
@@ -120,7 +114,6 @@ stage_Q_df <- stage_Q_df |>
     Flag_DateTime == 0, #only measurements we know exact time to match to stage
     !is.na(Flow_cms),
     !is.na(stage_elev_m),
-    #stage_elev_m > 0,
     Flow_cms > 0,
     )
 
@@ -136,8 +129,7 @@ The gage height of zero flow (GZF) is the stage at which there would be no flow 
 
 ```{r rating curve, echo=FALSE}
 #Import deployment GZF
-deploy_log <- read_csv(here("Data", "DataAlreadyUploadedtoEDI", "EDIProductionFiles",
-                            "MakeEML_CCR_Inflow", "2026",
+deploy_log <- read_csv(here("Data", "DataNotYetUploadedtoEDI", "Raw_CCRinflow",
                             "pt_deploymentlog_2024_2026.csv"))
 
 gzf <- deploy_log |>
@@ -178,7 +170,7 @@ stage_Q_df |>
   # xlim(0,1000) +
   labs(title = paste("Rating Curve Fit", iter),
        x = "Discharge (cms)",
-       y = "stage (cm)")
+       y = "stage (m)")
 
 stage_Q_df |> 
   ggplot(aes(x = log10(Flow_cms))) +
@@ -188,7 +180,7 @@ stage_Q_df |>
   # xlim(0,1000)+
   labs(title = paste("Log-log Rating Curve Fit", iter),
        x = "log Discharge (cms)",
-       y = "log (stage - gzf) (cm)")
+       y = "log (stage - gzf) (m)")
 
 
 #Plot residuals
@@ -271,19 +263,19 @@ May 13, 2025 = 720 cfs 4:30 am
 
 #Create df for Q using each potential rating curve
 Q_timeseries <- rating_details |>
-  crossing(stage)|>
+  cross_join(stage |> select(DateTime, stage_elev_m))|>
   filter(
     DateTime >= time_start,
-    DateTime <= time_end )|>
-  mutate(
-    Q = a * (stage_elev_m - gzf)^b
+    DateTime <= time_end
   ) |>
-  select(DateTime, stage_elev_m, Iteration, Q)|>
+  mutate(Q = a * (stage_elev_m - gzf)^b) |>
+  select(DateTime, stage_elev_m, Iteration, Q) |>
   pivot_wider(
     names_from = Iteration,
     values_from = Q,
     names_prefix = "Q_cms_"
-  )
+  ) |>
+  arrange(DateTime)
 
 #pull in comparison USGS sites
 
@@ -297,8 +289,8 @@ USGS_Ref <- read_waterdata_continuous(
 )
 
 #zoom in on dates
-plot_start <- as.POSIXct("2024-05-05 00:00:00", tz = "EST")
-plot_end <- as.POSIXct("2025-11-30 00:00:00", tz = "EST")
+plot_start <- time_start #as.POSIXct("2024-05-05 00:00:00", tz = "EST")
+plot_end <- time_end #as.POSIXct("2025-11-30 00:00:00", tz = "EST")
 
 #Plots ##will have to rename with iteration names
 p <- ggplot(data = Q_timeseries, aes(x = DateTime))+

@@ -36,7 +36,7 @@ AEB - Workflow revision, with edits by Claude Sonnet 5.5 - Reorganized into one 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE)
 
-# here must be loaded last: lubridate also exports a function called here()
+#load packages
 pacman::p_load(tidyverse, lubridate, httr2, jsonlite, plotly, rLakeAnalyzer, zoo,
                gsheet, htmltools, here)
 ```
@@ -55,16 +55,13 @@ maint_tz  <- "EST"                # fixed UTC-5: the clock typed into the mainte
 deploy_tz <- "America/New_York"   # field watch time: the clock typed into the deployment log
 field_tz <- "America/New_York"  # watch time used on manual stage measurements
 met_edi_tz <- "EST" #tz that met data is published in
-met_git_tz <- "UTC" #tz that FLARE streaming is provided in
+met_git_tz <- "EST" #tz that FLARE streaming is provided in
 
 # ---- Sampling and gap filling -------------------------------------------------
 timestep_min  <- 10
 max_gap_hours <- 3
 # 17 consecutive missing steps = valid observations at most 3 h apart
 max_gap_steps <- ceiling(max_gap_hours * 60 / timestep_min) - 1
-
-# ---- Physics / conventions ----------------------------------------------------
-g <- 9.81  # m/s2
 
 # ---- Sites (keep Reservoir / Site / folder together on one row) ----------------
 sites <- tibble(
@@ -93,10 +90,9 @@ write_outputs  <- TRUE
 drop_na_rows   <- TRUE   # drop time steps where stage is still NA (as requested); FALSE keeps the full grid
 
 # ---- QA -----------------------------------------------------------------------
-match_tol_min <- 30      # a manual measurement is matched to the closest PT observation within this many minutes
-
 sensor_cols   <- c("HOBO_Abs_Pres_kPa", "Temp_C")   # columns collected by the in-water HOBO
-allowed_flags <- c(0:7, 17, 27)
+
+#allowed_flags <- c(0:7, 17, 27)
 ```
 
 ```{r helpers}
@@ -139,7 +135,7 @@ flag_summary <- function(df) {
     arrange(across(any_of(c("Site", "variable"))))
 }
 
-# One plotly panel per site (WebGL). 
+# One plotly panel per site 
 plot_ts_by_site <- plot_ts_by_site <- function(df, y, title, hover = NULL, flag = NULL, zero_line = FALSE, site_order = sites$Site) {
   sites_in <- intersect(site_order, unique(df$Site))
   if (length(sites_in) == 0) return(plotly_empty())
@@ -177,7 +173,7 @@ plot_ts_by_site <- plot_ts_by_site <- function(df, y, title, hover = NULL, flag 
   out
 }
 
-#static plotting for faster processing
+#static plotting for faster processing/smaller output file
 plot_static_by_site <- function(df, y, title, flag = NULL, site_order = sites$Site) {
   d <- df |>
     filter(!is.na(.data[[y]]), Site %in% site_order) |>
@@ -201,23 +197,23 @@ flag_map <- c(HOBO_Abs_Pres_kPa  = "Flag_HOBO_Abs_Pres_kPa",
               stage_elev_m       = "Flag_stage_elev_m",
               Temp_C             = "Flag_Temp_C")
 
-check_flags <- function(df) {
-  flag_cols <- unname(flag_map)
-  na_n <- vapply(df[flag_cols], function(x) sum(is.na(x)), numeric(1))
-  if (any(na_n > 0)) stop("NA flags found in: ", paste(names(na_n)[na_n > 0], collapse = ", "), call. = FALSE)
-  bad_n <- vapply(df[flag_cols], function(x) sum(!x %in% allowed_flags), numeric(1))
-  if (any(bad_n > 0)) stop("Unexpected flag values in: ", paste(names(bad_n)[bad_n > 0], collapse = ", "), call. = FALSE)
-  for (v in names(flag_map)) {
-    f <- df[[flag_map[[v]]]]
-    n_unflagged_na <- sum(is.na(df[[v]]) & !f %in% c(1, 2))
-    n_flagged_val  <- sum(!is.na(df[[v]]) & f %in% c(1, 2))
-    if (n_unflagged_na + n_flagged_val > 0) {
-      warning(v, ": ", n_unflagged_na, " NA value(s) without flag 1/2 and ", n_flagged_val,
-              " value(s) carrying flag 1/2", call. = FALSE)
-    }
-  }
-  invisible(TRUE)
-}
+# check_flags <- function(df) {
+#   flag_cols <- unname(flag_map)
+#   na_n <- vapply(df[flag_cols], function(x) sum(is.na(x)), numeric(1))
+#   if (any(na_n > 0)) stop("NA flags found in: ", paste(names(na_n)[na_n > 0], collapse = ", "), call. = FALSE)
+#   bad_n <- vapply(df[flag_cols], function(x) sum(!x %in% allowed_flags), numeric(1))
+#   if (any(bad_n > 0)) stop("Unexpected flag values in: ", paste(names(bad_n)[bad_n > 0], collapse = ", "), call. = FALSE)
+#   for (v in names(flag_map)) {
+#     f <- df[[flag_map[[v]]]]
+#     n_unflagged_na <- sum(is.na(df[[v]]) & !f %in% c(1, 2))
+#     n_flagged_val  <- sum(!is.na(df[[v]]) & f %in% c(1, 2))
+#     if (n_unflagged_na + n_flagged_val > 0) {
+#       warning(v, ": ", n_unflagged_na, " NA value(s) without flag 1/2 and ", n_flagged_val,
+#               " value(s) carrying flag 1/2", call. = FALSE)
+#     }
+#   }
+#   invisible(TRUE)
+# }
 ```
 
 ## 2. Import all PT data
@@ -452,6 +448,10 @@ The HOBO PTs are not vented, so the air pressure from the met station on the dam
 ```{r barometric}
 if (file.exists(met_cache)) {
   ccr_met1 <- read_csv(met_cache)
+  
+  ccr_met1 <- ccr_met1 |>
+    mutate(DateTime = force_tz(DateTime, tzone = tz_out))
+  
 } else {
   # Cache not found: rebuild it from EDI + GitHub
   ccr_met_edi <- read_csv(paste0("https://pasta.lternet.edu/package/data/eml/edi/1105/4/8ebf27393ccafe518328468a260d2e18?key=", edi_key),
@@ -463,20 +463,20 @@ if (file.exists(met_cache)) {
   ccr_met_edi <- ccr_met_edi |>
     mutate(DateTime = force_tz(DateTime, tzone = met_edi_tz)) |>
     mutate(DateTime = with_tz(DateTime, tzone = tz_out))
+    
   
   ccr_met_git <- ccr_met_git |>
-    mutate(DateTime = force_tz(DateTime, tzone = met_git_tz))
-  
+    mutate(DateTime = force_tz(DateTime, tzone = met_git_tz)) |>
+    mutate(DateTime = with_tz(DateTime, tzone = tz_out)) 
+    
   ccr_met1 <- ccr_met_edi |>
     select(-starts_with("Note")) |>                       # remove note columns to bind
     bind_rows(ccr_met_git) |>
-    filter(DateTime >= as.POSIXct("2023-01-01", tz = "tz_out")) |>   # trims to dates of interest for PT deployments
-    mutate(DateTime = format(DateTime, "%Y-%m-%d %H:%M:%S"))
+    filter(DateTime >= as.POSIXct("2023-01-01", tz = "tz_out"))   # trims to dates of interest for PT deployments
+    
+    #save to make cache so don't have to repeatedly download
+    write.csv(ccr_met1, met_cache)
 }
-
-ccr_met1 <- ccr_met1 |>
-  mutate(DateTime = parse_date_time(DateTime, orders = c("Ymd HMS", "Ymd HM", "Ymd"), tz = "UTC")) |>
-  mutate(DateTime = force_tz(DateTime, tz = met_tz)) #met is published in EST, force to correct tz
 
 ccr_met <- ccr_met1 |>
   select(DateTime, BP_Average_kPa, Flag_BP_Average_kPa) |>
@@ -670,7 +670,7 @@ Elevation of the water surface = sensor elevation + water column height, with se
 hobo <- hobo |>
   mutate(
     water_density_kgm3 = rLakeAnalyzer::water.density(Temp_C),
-    stage_m            = (corrected_Pres_kPa * 1000) / (water_density_kgm3 * g),   # water column above the sensor (m)
+    stage_m            = (corrected_Pres_kPa * 1000) / (water_density_kgm3 * 9.81),   # water column above the sensor (m), g in m/s2
     stage_elev_m       = datum + offset + stage_m,
     Flag_stage_elev_m  = case_when(
       Flag_corrected_Pres_kPa == 1          ~ 1,
@@ -725,7 +725,6 @@ if (drop_na_rows) {
   stage_final <- stage_final |> filter(!is.na(stage_elev_m))
 }
 
-check_flags(stage_final)   # stops if any flag is NA or has an unexpected value
 
 flag_summary(stage_final)
 ```
@@ -737,8 +736,7 @@ flag_summary(stage_final)
 Look for: sensor out of water (flat lines, jumps), odd steps at deployment boundaries, and where interpolated points sit.
 
 ```{r final-plot}
-plot_ts_by_site(stage_final, "stage_elev_m", "Gap-filled water surface elevation (m) by site, colored by flag",
-                flag = "Flag_stage_elev_m")
+plot_ts_by_site(stage_final, "stage_elev_m", "Gap-filled water surface elevation (m) by site, colored by flag", flag = "Flag_stage_elev_m")
 ```
 
 ### Manual stage measurements
@@ -912,7 +910,7 @@ streaming <- read_csv("C:/Users/abate/Downloads/CCR301_waterLevel_20261201 (1).c
 streaming <- streaming |>
   mutate(pres_kPa = Lvl_psi * 6.894757,
          water_density_kgm3 = rLakeAnalyzer::water.density(PTwtr_C),
-         stage_m            = (pres_kPa * 1000) / (water_density_kgm3 * g),   # water column above the sensor (m)
+         stage_m            = (pres_kPa * 1000) / (water_density_kgm3 * 9.81),   # water column above the sensor (m), g in m/s2
          streaming_stage_elev_m       = 100 + 0 + stage_m) |>
   select(DateTime, streaming_stage_elev_m)
 

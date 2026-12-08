@@ -1,6 +1,6 @@
 Reservoir,Site,DataStream,TIMESTAMP_start,TIMESTAMP_end,datum,offset,gzf,notes,,,
-CCR,101,hpb_inflow,4/23/2024 14:00,2/17/2026 12:00,99.63,0,0.18,Initial deployment in middle of stream; raw data continues until removal on 3/13/2026,,,
-CCR,101,hpb_inflow,2/17/2026 12:00,NA,100,-0.3,0.2,"Approx 25' further downstream than intial deployment, mounted at incline to shale bank",,,
+CCR,101,hpb_inflow,4/23/2024 14:00,2/17/2026 12:00,99.63,0,0.18,Initial deployment in middle of stream; raw data continues until 3/13/26,,,
+CCR,101,hpb_inflow,2/17/2026 12:00,NA,100,-0.36,0.2,"Approx 25' further downstream than intial deployment, mounted at incline to shale bank",,,
 CCR,301,301_inflow,4/28/2026 0:00,7/20/2026 0:00,100.63,-0.3,100,Datum from blue screw in vertical shale bank,,,
 CCR,301,301_inflow,7/20/2026 15:20,NA,100,0,100,Datum from staff gage,,,
 CCR,1001,1001_level,4/28/2026 13:00,7/3/2026 0:00,335,-8.6,NA,,,,8.59

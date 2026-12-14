@@ -9,10 +9,10 @@
 # Load in 'remotes' package
 pacman::p_load(remotes,tidyverse,lubridate)
 
-install.packages("rlang")
+#install.packages("rlang")
 
 # Install FluxCalR (if not already installed! If installed, skip to library(FluxCalR))
-remotes::install_github("junbinzhao/FluxCalR",build_vignettes = FALSE)
+#remotes::install_github("junbinzhao/FluxCalR",build_vignettes = FALSE)
 library(FluxCalR)
 
 # Load in data: will need to load in individual files - I recommend doing this by year
@@ -71,9 +71,9 @@ processed_files <- sub(".csv", ".txt", list.files("processed_csvs"))
 #Compare these two to figure out which files still need to be processed
 files_to_process <- files[!files %in% processed_files]
 #Exclude any files that we have decided not to process (see notes above)
-files_to_process <- files_to_process[!files_to_process %in% c("gga_2001-12-31_f0395.txt", # need to add this one
-                                                              "gga_2001-12-31_f0401.txt" # no data in this file
-                                                              )] # very messy and doesn't seem usable
+files_to_process <- files_to_process[!files_to_process %in% c(#"gga_2001-12-31_f0395.txt", # need to add this one
+                                                              "gga_2001-12-31_f0401.txt", # no data in this file
+                                                              "gga_2001-12-31_f0409.txt")] # very messy and doesn't seem usable
 
 
 ## RUN THE PROCESSING!!

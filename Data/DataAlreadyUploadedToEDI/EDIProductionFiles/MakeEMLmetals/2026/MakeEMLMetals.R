@@ -9,7 +9,7 @@
 #https://ediorg.github.io/EMLassemblyline/articles/overview.html
 #and links therein
 
-#library(tidyverse)
+library(tidyverse)
 
 # (install and) Load EMLassemblyline #####
 
@@ -149,7 +149,7 @@ eml_file <- make_eml(
   path = folder,
   data.path = folder,
   eml.path = folder,
-  dataset.title = "Time series of total and soluble metal concentrations from Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir in southwestern Virginia, USA from 2014-2024",
+  dataset.title = "Time series of total and soluble metal concentrations from Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir in southwestern Virginia, USA from 2014-2025",
   temporal.coverage = c("2014-04-01", "2025-12-02"),
   maintenance.description = 'ongoing',
   data.table = c("metals_2014_2025.csv", 'site_descriptions.csv', 'metals_maintenancelog_2014_2025.csv'),
@@ -158,45 +158,45 @@ eml_file <- make_eml(
   other.entity.description = c("QAQC script which takes the output from ICPMS, cleans data, and flags errant data", 'Script that uses metals_qaqc_2014_2025.R script to create the final dataframe and plots the data', 'Function to create output plots utilized by visual inspection script'),
   user.id = 'mschreib',
   user.domain = 'EDI',
-  package.id = 'edi.1511.4', # This package identifier is only for the staging environment
+  package.id = 'edi.1511.5', # This package identifier is only for the staging environment
  # package.id = 'edi.455.9', # This is the package identifer for the production environment
  write.file = T, ### write the file to the folder
  return.obj = T) ## return the object so we can get the package.id
 
-# The following created errors when staging in EDI:
+# The following created errors when staging in EDI:DO NOT RUN
 # get the package.id from above
-package.id = eml_file$packageId
-
-# read in the xml file that you made from the make_eml function
-doc <- read_xml(paste0(folder,package.id,".xml"))
-
-# Find the parent node where <licensed> should be added
-parent <- xml_find_first(doc, ".//dataset")   # change to your actual parent
-
-# Create <licensed> node with the name of the licence, the url, the identifier
-licensed <- xml_add_child(parent, "licensed")
-
-xml_add_child(licensed, "licenseName",
-              "Creative Commons Attribution Non Commercial 4.0 International")
-xml_add_child(licensed, "url",
-              "https://spdx.org/licenses/CC-BY-NC-4.0")
-xml_add_child(licensed, "identifier",
-              "CC-BY-NC-4.0")
-
-# Find the parent
-parent <- xml_find_first(doc, "//dataset")
-
-# Find the nodes
-childC <- xml_find_first(parent, "licensed")
-
-# Remove childC from its current position
-xml_remove(childC)
-
-# Insert childC at position 10 (after Intellectual_rights)
-xml_add_child(parent, childC, .where = 10)
-
-# Save the file with the changes
-write_xml(doc, paste0(folder,package.id,".xml"))
+# package.id = eml_file$packageId
+# 
+# # read in the xml file that you made from the make_eml function
+# doc <- read_xml(paste0(folder,package.id,".xml"))
+# 
+# # Find the parent node where <licensed> should be added
+# parent <- xml_find_first(doc, ".//dataset")   # change to your actual parent
+# 
+# # Create <licensed> node with the name of the licence, the url, the identifier
+# licensed <- xml_add_child(parent, "licensed")
+# 
+# xml_add_child(licensed, "licenseName",
+#               "Creative Commons Attribution Non Commercial 4.0 International")
+# xml_add_child(licensed, "url",
+#               "https://spdx.org/licenses/CC-BY-NC-4.0")
+# xml_add_child(licensed, "identifier",
+#               "CC-BY-NC-4.0")
+# 
+# # Find the parent
+# parent <- xml_find_first(doc, "//dataset")
+# 
+# # Find the nodes
+# childC <- xml_find_first(parent, "licensed")
+# 
+# # Remove childC from its current position
+# xml_remove(childC)
+# 
+# # Insert childC at position 10 (after Intellectual_rights)
+# xml_add_child(parent, childC, .where = 10)
+# 
+# # Save the file with the changes
+# write_xml(doc, paste0(folder,package.id,".xml"))
 
 
 ## Step 8: Check your data product! ####

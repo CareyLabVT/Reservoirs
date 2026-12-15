@@ -66,7 +66,7 @@ pacman::p_load(RCurl,devtools, tidyverse, lubridate, gsheet, rqdatatable, hms, p
 # QAQC script
 # Will need to update this link when we rename the script and move it to the Scripts/L1_functions folder
  source("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/metals_create.R")
-#source("../../../../../Scripts/L1_functions/metals_create.R")
+# source("../../../../../Scripts/L1_functions/metals_create.R")
 
 # Plotting script
  # source('https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/Plotting_function.R')
@@ -214,7 +214,7 @@ knitr::kable((tail(sd)))
 Look at the first few rows of the data frame and check that the observations after are flagged.
 Some of the flags are added to in the script so the value was flagged with 6 in the maintenance log 
 but in the script it was added to because the value was lower than the Minimum reporting level. 
-Just make sure that one of the values is in the mainteance log.
+Just make sure that one of the values is in the maintenance log.
 
 #### Look at the first row in the maintenance time. Is the correct observation flagged?
 
@@ -308,6 +308,18 @@ last_row <- tail(sd, n=1)
     # Print the head of the table to make sure that data are flagged
     
     knitr::kable((head(current_df[check, test]))) 
+
+```
+
+#### Look at the data for the samples flagged "7" - total and soluble samples were switched. Does it make sense? 
+
+```{r Check samples flagged 7, echo=FALSE}
+# Filter flag 7 samples
+flag7 <- current_df %>%
+  filter(Flag_TFe_mgL == "7") %>% # All flag columns will have 7 if one does
+  select(-starts_with("Flag_"))
+  
+    knitr::kable(flag7) 
 
 ```
 
@@ -793,7 +805,7 @@ output <- unlist(outputs, recursive = F)
   }  
 ```
 
-```{r Make new CSV with current and historic files, eval=FALSE, include=FALSE}
+```{r Make new CSV with current and historic files, eval=TRUE, include=FALSE}
 
 # Convert DateTime to a character
 # convert datetimes to characters so that they are properly formatted in the output file
@@ -808,7 +820,7 @@ write_csv(current_df, "metals_2014_2025.csv")
 
 ```{r Download and save Maintenance Log, eval=FALSE, include=FALSE}
 
-# This chunkt to download files needs to be run by itself. Just click on the green arrow to download the files. 
+# This chunk to download files needs to be run by itself. Just click on the green arrow to download the files. 
 
 # Maintenance Log
 download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Metals_Data/Metals_Maintenance_Log.csv", "metals_maintenancelog_2014_2024.csv")

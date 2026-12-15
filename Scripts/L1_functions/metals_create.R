@@ -15,6 +15,7 @@
 # 16 Oct 26 Moved the section to add times to the samples up so it can be used when you need to pivot longer and wider because we have multiple samples taken on the same day. 
 # 6 Nov 26 Corrected data frame calls for flags and columns that get carried from one data frame to the next to keep 3 flags, DAK
 # 30 Nov 26 Deleted large chunks of old code, DAK
+# 15 Dec 26 Fixed flag 7 coding, some 7s were being replaced with 9s, DAK
 
 # Purpose: convert metals data from the ICP-MS lab format to the format needed
 # for publication to EDI
@@ -601,14 +602,28 @@ metals_qaqc <- function(directory,
   # ---- helpers ----------------------------------------------------------------
   # append a flag code to an existing flag: "0" + "9" -> "9", "4" + "9" -> "49", "5" + "9" -> "59"
   add_flag <- function(old, new) {
-    old <- if_else(old == "0", "", old)
-    vapply(paste0(old, new),
-           \(x) paste(sort(unique(strsplit(x, "")[[1]])), collapse = ""),
-           character(1), USE.NAMES = FALSE)
+    old <- as.character(old)
+    old[is.na(old)] <- ""
+    old[old == "0"] <- ""
+    
+    vapply(seq_along(old), function(i) {
+      paste0(sort(unique(c(strsplit(old[i], "")[[1]], new))), collapse = "")
+    }, character(1))
+  }
+  # flags this chunk is allowed to modify: not missing, not "1", and not containing a 3 or 6
+  can_flag <- function(f) {
+    !is.na(f) &
+      f != "1" &
+      !grepl("[36]", f)
   }
   
-  # flags this chunk is allowed to modify: not missing, not "1", and not containing a 3 or 6
-  can_flag <- function(f) !is.na(f) & f != "1" & !grepl("[36]", f)
+  append_if_allowed <- function(old, new) {
+    if_else(
+      can_flag(old),
+      add_flag(old, new),
+      old
+    )
+  }
   
   # ---- 10 percent threshold: tubes switched -----------------------------------
   wed <- wed %>% 
@@ -646,21 +661,38 @@ metals_qaqc <- function(directory,
     )
   
   # ---- swap T_/S_ values AND flags for every metal where switch_all == 1 -------
-  t_cols <- wed |> select(starts_with("T_")) |> colnames()
+  t_cols <- wed |> 
+    select(starts_with("T_")) |> 
+    colnames()
   
   for (l in t_cols) {
-    s_col   <- gsub("T_", "S_", l)
-    t_flag  <- paste0("Flag_", l)
-    s_flag  <- paste0("Flag_", s_col)
-    orig_t  <- wed[[l]];      orig_s  <- wed[[s_col]]   # capture originals so assignments don't clobber each other
-    orig_tf <- wed[[t_flag]]; orig_sf <- wed[[s_flag]]
+    s_col  <- gsub("T_", "S_", l)
+    t_flag <- paste0("Flag_", l)
+    s_flag <- paste0("Flag_", s_col)
+    
+    orig_t  <- wed[[l]]
+    orig_s  <- wed[[s_col]]
+    orig_tf <- wed[[t_flag]]
+    orig_sf <- wed[[s_flag]]
     
     wed <- wed |>
       mutate(
-        "{l}"      := if_else(switch_all == 1, orig_s,  orig_t),
-        "{s_col}"  := if_else(switch_all == 1, orig_t,  orig_s),
-        "{t_flag}" := if_else(switch_all == 1, orig_sf, orig_tf),
-        "{s_flag}" := if_else(switch_all == 1, orig_tf, orig_sf)
+        # Swap concentrations
+        "{l}" := if_else(switch_all == 1, orig_s, orig_t),
+        "{s_col}" := if_else(switch_all == 1, orig_t, orig_s),
+        
+        # Swap flags and append 7 to indicate switching
+        "{t_flag}" := if_else(
+          switch_all == 1,
+          append_if_allowed(orig_sf, "7"),
+          orig_tf
+        ),
+        
+        "{s_flag}" := if_else(
+          switch_all == 1,
+          append_if_allowed(orig_tf, "7"),
+          orig_sf
+        )
       )
   }
   

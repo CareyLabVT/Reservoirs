@@ -158,7 +158,7 @@ eml_file <- make_eml(
   other.entity.description = c("QAQC script which takes the output from ICPMS, cleans data, and flags errant data", 'Script that uses metals_qaqc_2014_2025.R script to create the final dataframe and plots the data', 'Function to create output plots utilized by visual inspection script'),
   user.id = 'mschreib',
   user.domain = 'EDI',
-  package.id = 'edi.1511.5', # This package identifier is only for the staging environment
+  package.id = 'edi.1511.6', # This package identifier is only for the staging environment
  # package.id = 'edi.455.9', # This is the package identifer for the production environment
  write.file = T, ### write the file to the folder
  return.obj = T) ## return the object so we can get the package.id

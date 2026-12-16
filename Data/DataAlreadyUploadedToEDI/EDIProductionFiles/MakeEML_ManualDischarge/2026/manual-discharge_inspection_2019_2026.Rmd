@@ -5,6 +5,8 @@ date: "2026-01-15"
 output: html_document
 ---
 
+12/16/2026 - AEB updated plotting
+
 The script QAQCs all manual discharge and the plots the data frame before it is saved. 
 
 For EDI review run chunk 'r setup packages' then start at section 'Start here to read in EDI data' on line 171
@@ -25,20 +27,20 @@ pacman::p_load(tidyverse, lubridate, gsheet, dplyr, readr, htmltools, plotly)
 # QAQC function
 source('https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/manual_discharge_create.R')
 
+#load EDI access key
+edi_key <- Sys.getenv('EDI_ACCESS_KEY')
+
 ```
 
 
 
 ```{r Create the data file}
 
-
 gsheet_url <- "https://docs.google.com/spreadsheets/d/1fgYcGsZeALuwdAX3H0UeA3u57zKsuqTkouh2bxuBTKw/"
 his_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_Discharge/manual_discharge_historical_saltslug_velocity_2019_2022.csv"
 maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_Discharge/ManualDischarge_Maintenance_Log.csv"
 
-
 ## Run function
-
 staged_edi <- ManualDischarge_qaqc(gsheet_url = gsheet_url, 
                      historical_file = his_file,
                      maintenance_file = maintenance_file, 
@@ -49,12 +51,10 @@ staged_edi <- ManualDischarge_qaqc(gsheet_url = gsheet_url,
 ## Date trimming variables
 start_date <- min(staged_edi$DateTime)
 end_date <- max(staged_edi$DateTime)
-start_trim_date <- as.POSIXct("2025-01-01")
+start_trim_date <- as.POSIXct("2026-01-01")
 end_trim_date <- as.POSIXct("2026-12-31")
 
-
 ```
-
 
 ## Start here to read in EDI data 
 
@@ -63,23 +63,20 @@ REVIEWERS- If you are reviewing this data package replace the pasta link with th
 
 ```{r QAQC file or READ IN EDI FOR REVIEWER, include=FALSE}
 
-
 # For REVIEWERS: Run this section to pull the data from EDI which is in staging as a check of the data.
 # MAKE SURE TO UPDATE THE PASTA FROM THE VERSION YOU WANT. 
 
-                                                                ### CHANGE THIS LINK BELOW 
-                                                                             ##      
- #staged_edi <-read_csv("https://pasta-s.lternet.edu/package/data/eml/edi/1017/22/0e7fe16623a1ad2a67774c23ce8a29d8")
+### CHANGE THIS LINK BELOW ###      
+#staged_edi <-read_csv(paste0("https://pasta-s.lternet.edu/package/data/eml/edi/1017/22/0e7fe16623a1ad2a67774c23ce8a29d8?key=", edi_key)
 
- # # Force files from EDI to have an EST timestamp
- #staged_edi$DateTime <- force_tz(as.POSIXct(staged_edi$DateTime), tzone = "America/New_York")
+## Force files from EDI to have an EST timestamp
+#staged_edi$DateTime <- force_tz(as.POSIXct(staged_edi$DateTime), tzone = "America/New_York")
 
 ```
 
 
 ```{r Check flags}
 ##change these back to current_df if not testing EDI staged data
-
 
 ### Check flags 
 Flags=staged_edi%>%
@@ -135,297 +132,116 @@ current_sampled_sites <- staged_edi %>%
 current_sampled_sites
 ```
 
-Plot all data for CCR
-```{r all CCR, echo=FALSE}
-res <- "CCR"
-
-
-##NEED LIST OF ALL SITES
-active_site_names <- all_sampled_sites %>%
-  filter(Reservoir == res) %>%
-  pull(Site)
-
+Plot all discharge data
+```{r all data, echo=FALSE}
+res_list <- unique(staged_edi$Reservoir)
 all_plots <- list()
 
-for (site in active_site_names) {
+for (res in res_list) {
+  active_site_names <- all_sampled_sites %>%
+    filter(Reservoir == res) %>%
+    pull(Site)
 
   df <- staged_edi %>%
     filter(
       Reservoir == res,
-      Site == site
+      Site %in% active_site_names
     )
 
-  # skip sites with no data so knit doesn’t die dramatically
   if (nrow(df) == 0) next
 
-  p <- ggplot(df, aes(x = DateTime, y = Flow_cms)) +
-    geom_point(size = 2, color = "steelblue") +
-    scale_x_datetime(
-      "Date",
-      date_breaks = "6 month",
-      date_labels = "%b %Y"
-    ) +
+  p <- ggplot(df, aes(x = DateTime, y = Flow_cms,
+                      shape = factor(Flag_Flow_cms))) +
+    geom_point(size = .5, color = "steelblue") +
+    facet_wrap(~ Site, ncol = 1, scales = "free_y") +
+    scale_x_datetime("Date", date_breaks = "6 months",
+                     date_labels = "%b %Y") +
     scale_y_continuous("Flow (cms)") +
+    labs(shape = "Flag_flow_cms") +
     theme_bw() +
-    theme(
-      axis.text.x = element_text(angle = 45, hjust = 1)
-    ) +
-    ggtitle(paste(res, site, "Flow_cms", sep = "_"))
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    ggtitle(paste(res, "Flow_cms", sep = "_"))
 
   all_plots[[length(all_plots) + 1]] <- p
 }
 
-tagList(
-  lapply(all_plots, function(p) {
-    ggplotly(p) %>% toWebGL()
-  })
-)
+tagList(lapply(all_plots, function(p) {
+  ggplotly(p, height = 120 + 160 * length(unique(p$data$Site)))
+}))
 ```
 
 
-Plot active sites for CCR
+Plot active sites
 
-```{r current CCR, echo=FALSE}
-res <- "CCR"
+```{r current sites, echo=FALSE}
+current_plots <- list() 
 
-active_site_names <- current_sampled_sites %>%
-  filter(Reservoir == res) %>%
-  pull(Site)
-
-all_plots <- list()
-
-for (site in active_site_names) {
+for (res in res_list) {
+  active_site_names <- current_sampled_sites %>%
+    filter(Reservoir == res) %>%
+    pull(Site)
 
   df <- staged_edi %>%
     filter(
       Reservoir == res,
-      Site == site,
-      DateTime > start_trim_date,
-      DateTime < end_trim_date
+      Site %in% active_site_names,
+      DateTime >= start_trim_date,
+      DateTime <= end_trim_date
     )
 
-  # skip sites with no data so knit doesn’t die dramatically
   if (nrow(df) == 0) next
 
-  p <- ggplot(df, aes(x = DateTime, y = Flow_cms)) +
-    geom_point(size = 2, color = "steelblue") +
-    scale_x_datetime(
-      "Date",
-      date_breaks = "1 month",
-      date_labels = "%b %Y"
-    ) +
+  p <- ggplot(df, aes(x = DateTime, y = Flow_cms,
+                      shape = factor(Flag_Flow_cms))) +
+    geom_point(size = .5, color = "steelblue") +
+    facet_wrap(~ Site, ncol = 1, scales = "free_y") +
+    scale_x_datetime("Date", date_breaks = "1 month",
+                     date_labels = "%b %Y") +
     scale_y_continuous("Flow (cms)") +
+    labs(shape = "Flag_flow_cms") +
     theme_bw() +
-    theme(
-      axis.text.x = element_text(angle = 45, hjust = 1)
-    ) +
-    ggtitle(paste(res, site, "Flow_cms", sep = "_"))
+    theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+    ggtitle(paste(res, "Flow_cms", sep = "_"))
 
-  all_plots[[length(all_plots) + 1]] <- p
+  current_plots[[length(current_plots) + 1]] <- p
 }
 
-tagList(lapply(all_plots, ggplotly))
+tagList(lapply(current_plots, function(p) {
+  ggplotly(p, height = 120 + 160 * length(unique(p$data$Site)))
+}))
+
 ```
 
-Plot active sites for FCR
 
-```{r current FCR, echo=FALSE}
-res <- "FCR"
 
-active_site_names <- current_sampled_sites %>%
-  filter(Reservoir == res) %>%
-  pull(Site)
-
-all_plots <- list()
-
-for (site in active_site_names) {
-
-  df <- staged_edi %>%
-    filter(
-      Reservoir == res,
-      Site == site,
-      DateTime > start_trim_date,
-      DateTime < end_trim_date
-    )
-
-  # skip sites with no data so knit doesn’t die dramatically
-  if (nrow(df) == 0) next
-
-  p <- ggplot(df, aes(x = DateTime, y = Flow_cms)) +
-    geom_point(size = 2, color = "steelblue") +
-    scale_x_datetime(
-      "Date",
-      date_breaks = "1 month",
-      date_labels = "%b %Y"
-    ) +
-    scale_y_continuous("Flow (cms)") +
-    theme_bw() +
-    theme(
-      axis.text.x = element_text(angle = 45, hjust = 1)
-    ) +
-    ggtitle(paste(res, site, "Flow_cms", sep = "_"))
-
-  all_plots[[length(all_plots) + 1]] <- p
-}
-
-tagList(lapply(all_plots, ggplotly))
-```
-Plot active sites for BVR
-
-```{r current BVR, echo=FALSE}
-res <- "BVR"
-
-active_site_names <- current_sampled_sites %>%
-  filter(Reservoir == res) %>%
-  pull(Site)
-
-all_plots <- list()
-
-for (site in active_site_names) {
-
-  df <- staged_edi %>%
-    filter(
-      Reservoir == res,
-      Site == site,
-      DateTime > start_trim_date,
-      DateTime < end_trim_date
-    )
-
-  # skip sites with no data so knit doesn’t die dramatically
-  if (nrow(df) == 0) next
-
-  p <- ggplot(df, aes(x = DateTime, y = Flow_cms)) +
-    geom_point(size = 2, color = "steelblue") +
-    scale_x_datetime(
-      "Date",
-      date_breaks = "1 month",
-      date_labels = "%b %Y"
-    ) +
-    scale_y_continuous("Flow (cms)") +
-    theme_bw() +
-    theme(
-      axis.text.x = element_text(angle = 45, hjust = 1)
-    ) +
-    ggtitle(paste(res, site, "Flow_cms", sep = "_"))
-
-  all_plots[[length(all_plots) + 1]] <- p
-}
-
-tagList(lapply(all_plots, ggplotly))
-```
 
 ```{r plots}
+# ### Look at data
 
-
-### Look at data
-
-staged_edi %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("All data")+
-  scale_x_datetime(date_labels = "%b %y")+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')
-
-staged_edi %>% 
-  filter(Reservoir == 'BVR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
+staged_edi %>%
+  filter(Reservoir == 'BVR') %>%
+  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Method), shape = as.factor(Flag_Flow_cms))) +
+  geom_point() +
   ggtitle("BVR")+
   scale_x_datetime(date_labels = "%b %y")+
   facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')
 
-staged_edi %>% 
-  filter(Reservoir == 'FCR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
+staged_edi %>%
+  filter(Reservoir == 'FCR') %>%
+  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Method), shape = as.factor(Flag_Flow_cms))) +
+  geom_point() +
   ggtitle("FCR")+
   scale_x_datetime(date_labels = "%b %y")+
   facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')
 
-staged_edi %>% 
-  filter(Reservoir == 'FCR',
-         Site ==200) %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("FCR 200")+
-  scale_x_datetime(date_labels = "%b %y")+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')
 
-staged_edi %>% 
-  filter(Reservoir == 'CCR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
+staged_edi %>%
+  filter(Reservoir == 'CCR') %>%
+  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Method), shape = as.factor(Flag_Flow_cms))) +
+  geom_point() +
   ggtitle("CCR")+
   scale_x_datetime(date_labels = "%b %y")+
   facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')
-
-
-```
-```{r}
-### Look at data for specified date range
-
-staged_edi %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("All data in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-staged_edi %>% 
-  filter(Reservoir == 'BVR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("BVR in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-staged_edi %>% 
-  filter(Reservoir == 'FCR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("FCR in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-staged_edi %>% 
-  filter(Reservoir == 'FCR',
-         Site ==200) %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("FCR 200 in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-staged_edi %>% 
-  filter(Reservoir == 'CCR') %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("CCR in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-staged_edi %>% 
-  filter(Reservoir == 'CCR',
-         Site ==301) %>% 
-  ggplot(aes(x = DateTime, y = Flow_cms, color = as.factor(Site), shape = as.factor(Flag_Flow_cms))) + 
-  geom_point(aes(color = Site)) +
-  ggtitle("CCR in specified date range")+
-  scale_x_datetime(date_labels = "%b %y")+
-  coord_cartesian(xlim = c(start_trim_date, end_trim_date))+
-  facet_grid(rows = vars(Reservoir), cols = vars(Site), scale = 'free')+
-  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-
 
 ```
 
@@ -439,14 +255,12 @@ write.csv(staged_edi, "manual-discharge_2019_2026.csv", row.names = F)
 ```{r Download files into folder}
 
 # Maintenance Log
-download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_Discharge/ManualDischarge_Maintenance_Log.csv", "manual-discharge_maintenancelog_2019_2025.csv")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_Discharge/ManualDischarge_Maintenance_Log.csv", "manual-discharge_maintenancelog_2019_2026.csv")
 
 # qaqc function
-download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Scripts/L1_functions/manual_discharge_create.R", "manual-discharge_qaqc_2019_2025.R")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Scripts/L1_functions/manual_discharge_create.R", "manual-discharge_qaqc_2019_2026.R")
 
 ```
-
-
 
 ```{r Make site description file}
  # These lines of code make the csv of the site descriptions with lat and long

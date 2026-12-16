@@ -2,7 +2,8 @@
 ## AUTOMATED L1 QAQC SCRIPT FOR UGGA 
 #This QAQC cleaning script was applied to create the data files included in this data package
 ## Authors: Dexter Howard and Adrienne Breef-Pilz
-## Last edited: 02-18-2025 - A. Breef-Pilz added an if statement when no observations for the year
+## Last edited: 10-2026 A. Bateman fixed bucket method calculation - summarize instead of mutate
+## 02-18-2025 - A. Breef-Pilz added an if statement when no observations for the year
 ## 12-19-2024 A. Breef-Pilz did major updates and added in a combine historical files, and subset data
 
 

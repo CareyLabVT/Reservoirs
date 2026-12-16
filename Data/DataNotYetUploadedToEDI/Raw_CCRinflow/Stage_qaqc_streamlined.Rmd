@@ -92,7 +92,6 @@ drop_na_rows   <- TRUE   # drop time steps where stage is still NA (as requested
 # ---- QA -----------------------------------------------------------------------
 sensor_cols   <- c("HOBO_Abs_Pres_kPa", "Temp_C")   # columns collected by the in-water HOBO
 
-#allowed_flags <- c(0:7, 17, 27)
 ```
 
 ```{r helpers}
@@ -136,7 +135,7 @@ flag_summary <- function(df) {
 }
 
 # One plotly panel per site 
-plot_ts_by_site <- plot_ts_by_site <- function(df, y, title, hover = NULL, flag = NULL, zero_line = FALSE, site_order = sites$Site) {
+plot_ts_by_site <- function(df, y, title, hover = NULL, flag = NULL, zero_line = FALSE, site_order = sites$Site) {
   sites_in <- intersect(site_order, unique(df$Site))
   if (length(sites_in) == 0) return(plotly_empty())
   flag_levels <- if (!is.null(flag)) sort(unique(df[[flag]])) else NULL
@@ -197,23 +196,26 @@ flag_map <- c(HOBO_Abs_Pres_kPa  = "Flag_HOBO_Abs_Pres_kPa",
               stage_elev_m       = "Flag_stage_elev_m",
               Temp_C             = "Flag_Temp_C")
 
-# check_flags <- function(df) {
-#   flag_cols <- unname(flag_map)
-#   na_n <- vapply(df[flag_cols], function(x) sum(is.na(x)), numeric(1))
-#   if (any(na_n > 0)) stop("NA flags found in: ", paste(names(na_n)[na_n > 0], collapse = ", "), call. = FALSE)
-#   bad_n <- vapply(df[flag_cols], function(x) sum(!x %in% allowed_flags), numeric(1))
-#   if (any(bad_n > 0)) stop("Unexpected flag values in: ", paste(names(bad_n)[bad_n > 0], collapse = ", "), call. = FALSE)
-#   for (v in names(flag_map)) {
-#     f <- df[[flag_map[[v]]]]
-#     n_unflagged_na <- sum(is.na(df[[v]]) & !f %in% c(1, 2))
-#     n_flagged_val  <- sum(!is.na(df[[v]]) & f %in% c(1, 2))
-#     if (n_unflagged_na + n_flagged_val > 0) {
-#       warning(v, ": ", n_unflagged_na, " NA value(s) without flag 1/2 and ", n_flagged_val,
-#               " value(s) carrying flag 1/2", call. = FALSE)
-#     }
-#   }
-#   invisible(TRUE)
-# }
+# All flag values that may legally appear in the final data
+allowed_flags <- c(0, 1, 2, 3, 4, 5, 17, 27)
+
+check_flags <- function(df) {
+  flag_cols <- unname(flag_map)
+  na_n <- vapply(df[flag_cols], function(x) sum(is.na(x)), numeric(1))
+  if (any(na_n > 0)) stop("NA flags found in: ", paste(names(na_n)[na_n > 0], collapse = ", "), call. = FALSE)
+  bad_n <- vapply(df[flag_cols], function(x) sum(!x %in% allowed_flags), numeric(1))
+  if (any(bad_n > 0)) stop("Unexpected flag values in: ", paste(names(bad_n)[bad_n > 0], collapse = ", "), call. = FALSE)
+  for (v in names(flag_map)) {
+    f <- df[[flag_map[[v]]]]
+    n_unflagged_na <- sum(is.na(df[[v]]) & !f %in% c(1, 2))
+    n_flagged_val  <- sum(!is.na(df[[v]]) & f %in% c(1, 2))
+    if (n_unflagged_na + n_flagged_val > 0) {
+      warning(v, ": ", n_unflagged_na, " NA value(s) without flag 1/2 and ", n_flagged_val,
+              " value(s) carrying flag 1/2", call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
 ```
 
 ## 2. Import all PT data
@@ -308,7 +310,7 @@ if (nrow(hobo_raw_all) == 0) stop("No PT data were imported")
 plot_static_by_site(hobo_raw_all, "HOBO_Abs_Pres_kPa", "Raw absolute pressure by site")
 
 #if want hover to see source file, run this plot instead
- plot_ts_by_site(hobo_raw_all, "HOBO_Abs_Pres_kPa", "Raw absolute pressure by site (hover shows source file)", hover = "source_file")
+ # plot_ts_by_site(hobo_raw_all, "HOBO_Abs_Pres_kPa", "Raw absolute pressure by site (hover shows source file)", hover = "source_file")
 
 ```
 
@@ -446,62 +448,85 @@ hobo <- hobo |>
 The HOBO PTs are not vented, so the air pressure from the met station on the dam is subtracted. Barometric pressure is **not** interpolated: gaps stay NA, are flagged 2, and make corrected pressure NA (flag 2). The water level for short gaps caused by this is filled later on the stage series.
 
 ```{r barometric}
+# well baro as main
+# well_baro <- read.csv("C:/Users/abate/OneDrive/Desktop/Baro/comb_all.csv")
+# 
+# well_baro <- well_baro |> 
+#   mutate(DateTime = force_tz(ymd_hms(DateTime), tzone = tz_out)) |>  
+#   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
+#   group_by(DateTime) |>
+#   summarise(BP_well_kPa = mean(HOBO_Abs_Pres_kPa, na.rm = TRUE), .groups = "drop") |>
+#   filter(!is.nan(BP_well_kPa))
+
+well_baro <- import_site(Reservoir = "CCR", Site = "BARO", folder = "Well_BARO")
+if (is.null(well_baro) || nrow(well_baro) == 0)
+  stop("No well baro data could be imported from GitHub folder ", baro_folder)
+
+well_baro <- well_baro |>
+  mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
+  group_by(DateTime) |>
+  summarise(BP_well_kPa = mean(HOBO_Abs_Pres_kPa, na.rm = TRUE), .groups = "drop") |>
+  filter(!is.nan(BP_well_kPa))
+
+# dam baro as backup
 if (file.exists(met_cache)) {
   ccr_met1 <- read_csv(met_cache)
-  
   ccr_met1 <- ccr_met1 |>
     mutate(DateTime = force_tz(DateTime, tzone = tz_out))
-  
 } else {
-  # Cache not found: rebuild it from EDI + GitHub
   ccr_met_edi <- read_csv(paste0("https://pasta.lternet.edu/package/data/eml/edi/1105/4/8ebf27393ccafe518328468a260d2e18?key=", edi_key),
                           show_col_types = FALSE)
   ccr_met_git <- read_csv("https://raw.githubusercontent.com/FLARE-forecast/CCRE-data/refs/heads/ccre-dam-data-qaqc/ccre_met_L1.csv",
                           show_col_types = FALSE)
 
-  #handle tz per source
   ccr_met_edi <- ccr_met_edi |>
     mutate(DateTime = force_tz(DateTime, tzone = met_edi_tz)) |>
     mutate(DateTime = with_tz(DateTime, tzone = tz_out))
-    
   
   ccr_met_git <- ccr_met_git |>
     mutate(DateTime = force_tz(DateTime, tzone = met_git_tz)) |>
     mutate(DateTime = with_tz(DateTime, tzone = tz_out)) 
     
   ccr_met1 <- ccr_met_edi |>
-    select(-starts_with("Note")) |>                       # remove note columns to bind
+    select(-starts_with("Note")) |>
     bind_rows(ccr_met_git) |>
-    filter(DateTime >= as.POSIXct("2023-01-01", tz = "tz_out"))   # trims to dates of interest for PT deployments
-    
-    #save to make cache so don't have to repeatedly download
-    write.csv(ccr_met1, met_cache)
+    filter(DateTime >= as.POSIXct("2023-01-01", tz = tz_out))
+
+  write_csv(ccr_met1, met_cache)
 }
 
 ccr_met <- ccr_met1 |>
   select(DateTime, BP_Average_kPa, Flag_BP_Average_kPa) |>
-  filter(Flag_BP_Average_kPa == 0, !is.na(DateTime), !is.na(BP_Average_kPa)) |>   # keep only good rows
+  filter(Flag_BP_Average_kPa == 0, !is.na(DateTime), !is.na(BP_Average_kPa)) |>
   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
   group_by(DateTime) |>
-  summarise(BP_Average_kPa = mean(BP_Average_kPa, na.rm = TRUE), .groups = "drop")
+  summarise(BP_dam_kPa = mean(BP_Average_kPa, na.rm = TRUE), .groups = "drop")
 
-if (min(ccr_met$DateTime) > min(hobo$DateTime) || max(ccr_met$DateTime) < max(hobo$DateTime)) {
-  warning("Met data (", min(ccr_met$DateTime), " to ", max(ccr_met$DateTime), ") do not cover the full PT record (",
-          min(hobo$DateTime), " to ", max(hobo$DateTime), "); uncovered times will be flagged 2", call. = FALSE)
+# coverage check on the combined record
+all_baro_times <- sort(unique(c(well_baro$DateTime, ccr_met$DateTime)))
+if (min(all_baro_times) > min(hobo$DateTime) || max(all_baro_times) < max(hobo$DateTime)) {
+  warning("Well + dam baro data (", min(all_baro_times), " to ", max(all_baro_times),
+          ") do not cover the full PT record (", min(hobo$DateTime), " to ", max(hobo$DateTime),
+          "); uncovered times will be flagged 2", call. = FALSE)
 }
 
 n_before <- nrow(hobo)
+
 hobo <- hobo |>
-  left_join(ccr_met, by = "DateTime") |>
+  left_join(well_baro, by = "DateTime") |>
+  left_join(ccr_met,   by = "DateTime") |>
   mutate(
-    Flag_BP_Average_kPa     = if_else(is.na(BP_Average_kPa), 2, 0),
-    corrected_Pres_kPa      = HOBO_Abs_Pres_kPa - BP_Average_kPa,
-    Flag_corrected_Pres_kPa = case_when(
-      Flag_HOBO_Abs_Pres_kPa == 1 ~ 1,   # removed (maintenance / not deployed)
-      is.na(corrected_Pres_kPa)   ~ 2,   # pressure or barometric pressure missing
-      corrected_Pres_kPa < 0      ~ 5,   # negative, kept in the data set
-      Flag_HOBO_Abs_Pres_kPa == 4 ~ 4,   # adjusted through the maintenance log
-      TRUE                        ~ 0))
+    # well preferred; dam only where well is missing
+    BP_Average_kPa      = coalesce(BP_well_kPa, BP_dam_kPa),
+    Flag_BP_Average_kPa = case_when(
+      !is.na(BP_well_kPa) ~ 0,   # well baro
+      !is.na(BP_dam_kPa)  ~ 3,   # dam baro used as backup
+      TRUE                ~ 2),  # no baro data from either source
+    # Corrected pressure is computed here so it is available to the maintenance
+    # log, but its FLAG is assigned in section 6, after flags 1 and 4 are known.
+    corrected_Pres_kPa = HOBO_Abs_Pres_kPa - BP_Average_kPa) |>
+  select(-BP_well_kPa, -BP_dam_kPa)
+
 if (nrow(hobo) != n_before) stop("Barometric join changed the number of rows", call. = FALSE)
 ```
 
@@ -519,19 +544,24 @@ Applied to the raw sensor values *before* the barometric correction so that remo
 
 Data Flags are reported for each variable in the data set.
 
+## Flag definitions
+Data Flags are reported for each variable in the data set.
+
 0 = No Flag
 
 1 = Data removed and set to NA due to maintenance (also used when the sensor was not deployed). Applies to the sensor variables (`HOBO_Abs_Pres_kPa`, `Temp_C`) and flows through to corrected pressure and stage. Never applied to barometric pressure (separate sensor).
 
-2 = Missing data; either stream pressure or atmospheric correction pressure
+2 = Missing data; either stream pressure, water temperature, or atmospheric correction pressure
 
-4 = Correction applied to the data
+3 = Barometric pressure taken from the backup (dam met station) source because the well barometer was missing
 
-5 = Negative corrected pressure but left in data set
+4 = Correction applied to the data through the maintenance log
+
+5 = Negative corrected pressure, value kept in the data set
 
 6 = Flow value outside of range of flow measurements used in rating curve calculations (used later, not in this script)
 
-7 = Data interpolated for gaps \< 3 hours. Written as a trailing digit after the flag that describes *why* the value was missing: **17** = gap caused by maintenance, then interpolated; **27** = gap caused by missing data (including missing barometric pressure), then interpolated.
+7 = Data interpolated for gaps < 3 hours. Written as a trailing digit after the flag that describes *why* the value was missing: **17** = gap caused by maintenance, then interpolated; **27** = gap caused by missing data (including missing barometric pressure), then interpolated. Only flags 1 and 2 may receive the trailing 7.
 
 ```{r maintenance}
 maint_log <- read_csv(maint_log_file, col_types = cols(.default = col_character()), show_col_types = FALSE)
@@ -646,10 +676,19 @@ undeployed <- !hobo$deployed
 hobo[undeployed, sensor_cols] <- NA
 hobo[undeployed, paste0("Flag_", sensor_cols)] <- 1
 
-# corrected pressure was computed before the removals, so propagate them to it
-removed <- hobo$Flag_HOBO_Abs_Pres_kPa == 1
-hobo$corrected_Pres_kPa[removed]      <- NA
-hobo$Flag_corrected_Pres_kPa[removed] <- 1
+# Recompute corrected pressure from the POST-maintenance sensor values so that
+# flag-1 removals AND flag-4 adjustments both propagate. The flag is assigned
+# here, once, with an explicit precedence:
+#   1 (removed) > 2 (missing) > 4 (adjusted) > 3 (backup baro) > 0
+hobo <- hobo |>
+  mutate(
+    corrected_Pres_kPa      = HOBO_Abs_Pres_kPa - BP_Average_kPa,
+    Flag_corrected_Pres_kPa = case_when(
+      Flag_HOBO_Abs_Pres_kPa == 1 ~ 1,   # removed (maintenance / not deployed)
+      is.na(corrected_Pres_kPa)   ~ 2,   # pressure or barometric pressure missing
+      Flag_HOBO_Abs_Pres_kPa == 4 ~ 4,   # adjusted through the maintenance log
+      Flag_BP_Average_kPa == 3    ~ 3,   # corrected using dam baro
+      TRUE                        ~ 0))
 
 # EDI-formatted copy of the log (written at the end)
 maint_log_edi <- maint_log |>
@@ -671,17 +710,27 @@ hobo <- hobo |>
   mutate(
     water_density_kgm3 = rLakeAnalyzer::water.density(Temp_C),
     stage_m            = (corrected_Pres_kPa * 1000) / (water_density_kgm3 * 9.81),   # water column above the sensor (m), g in m/s2
+    # flag 5: negative corrected pressure, value kept. Checked here (after
+    # maintenance) so it reflects the final value. It overrides 0/3/4; restrict
+    # the `%in% c(0, 3, 4)` to `== 0` if an adjustment (4) should keep
+    # precedence over a negative result.
+    Flag_corrected_Pres_kPa = if_else(
+      !is.na(corrected_Pres_kPa) & corrected_Pres_kPa < 0 &
+        Flag_corrected_Pres_kPa %in% c(0, 3, 4),
+      5, Flag_corrected_Pres_kPa),
     stage_elev_m       = datum + offset + stage_m,
     Flag_stage_elev_m  = case_when(
-      Flag_corrected_Pres_kPa == 1          ~ 1,
-      is.na(stage_elev_m)                   ~ 2,
-      Flag_corrected_Pres_kPa %in% c(4, 5)  ~ Flag_corrected_Pres_kPa,
-      TRUE                                  ~ 0))
+      Flag_corrected_Pres_kPa == 1             ~ 1,
+      is.na(stage_elev_m)                      ~ 2,
+      Flag_corrected_Pres_kPa %in% c(3, 4, 5)  ~ Flag_corrected_Pres_kPa,
+      TRUE                                     ~ 0))
 
 flag_summary(hobo |> select(Site, starts_with("Flag_")))
 
-plot_ts_by_site(hobo, "stage_m", "Stage (m) by site without datum corrections, colored by flag",
-                flag = "Flag_stage_elev_m")
+
+plot_static_by_site(hobo, "stage_m", "Stage (m) by site without datum corrections")
+# plot_ts_by_site(hobo, "stage_m", "Stage (m) by site without datum corrections, colored by flag",
+#                 flag = "Flag_stage_elev_m")
 
 ```
 
@@ -701,7 +750,7 @@ stage_filled <- hobo |>
   mutate(
     stage_elev_filled = fill_gaps(stage_elev_m, as.numeric(DateTime), max_gap_steps),
     Flag_stage_elev_m = if_else(is.na(stage_elev_m) & !is.na(stage_elev_filled),
-                                as.numeric(paste0(Flag_stage_elev_m, 7)),   # 1 -> 17, 2 -> 27
+                                as.numeric(paste0(Flag_stage_elev_m, 7)),
                                 Flag_stage_elev_m),
     stage_elev_m      = stage_elev_filled) |>
   ungroup()
@@ -725,7 +774,7 @@ if (drop_na_rows) {
   stage_final <- stage_final |> filter(!is.na(stage_elev_m))
 }
 
-
+check_flags(stage_final)
 flag_summary(stage_final)
 ```
 
@@ -860,18 +909,6 @@ ccr_rain <- ccr_met1 |>
   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
   group_by(DateTime) |>
   summarise(Rain_mm = sum(Rain_Total_mm, na.rm = TRUE), .groups = "drop")
-
-htmltools::tagList(lapply(intersect(sites$Site, unique(stage_final$Site)), function(s) {
-  d <- stage_final |> filter(Site == s) |> left_join(ccr_rain, by = "DateTime")
-  plot_ly() |>
-    add_trace(x = d$DateTime, y = d$stage_elev_m, type = "scattergl", mode = "lines", name = "Stage (m)") |>
-    add_trace(x = d$DateTime, y = d$Rain_mm, type = "bar", yaxis = "y2", name = "Rain (mm)",
-              marker = list(color = "blue")) |>
-    layout(title = paste("Site", s), yaxis = list(title = "Stage elevation (m)"),
-           yaxis2 = list(title = "Rain (mm / 10 min)", overlaying = "y", side = "right")) |> toWebGL()
-}))
-
-
 
 htmltools::tagList(lapply(intersect(sites$Site, unique(stage_final$Site)), function(s) {
   d <- stage_final |>

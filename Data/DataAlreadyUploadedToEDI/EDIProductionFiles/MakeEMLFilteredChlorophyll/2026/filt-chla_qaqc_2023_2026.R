@@ -225,7 +225,8 @@ filt_chla_qaqc <- function(directory,
   res_samp2 <- df3%>%
     mutate(
       Sample_date2= ifelse(grepl("^20", Sample_date)==T, Sample_date, NA),
-      Sample_date = as.Date(Sample_date2))|> # put date in format
+      Sample_date = as.Date(Sample_date2), 
+      Depth = as.numeric(Depth))|> # put date in format
     select(-Sample_date2)
   
   # Now that the samples have dates let's filter for the current year and if there are no new samples then write no data for the current year 
@@ -276,6 +277,7 @@ filt_chla_qaqc <- function(directory,
       Vol_filt_mL = as.numeric(`Volume filtered (mL)`),
       Final_vol_extract_mL = final_vol_extract,
       ResSite = sub("-", "", ResSite),
+      Depth = as.numeric(Depth),
       samp_type = "res_samp")|>
     drop_na(Sample_date)|>
     filter(Sample_date >= min_samp_date)|>
@@ -298,6 +300,8 @@ filt_chla_qaqc <- function(directory,
   if(nrow(filtering_log|>filter(`Sample Date`>"2023-01-01")|>filter(is.na(`Volume filtered (mL)`)))>0){
     warning("The following samples don't have a filtered volume in the filtering log and will be removed from the log.")
     print(filtering_log|>filter(`Sample Date`>"2023-01-01")|>filter(is.na(`Volume filtered (mL)`)))
+  }else {
+    message("All samples in the filtering log have a filtered volume. Great!")
   }
   
   ### 3. Combine with the filtering log 
@@ -360,7 +364,7 @@ filt_chla_qaqc <- function(directory,
           row.names = FALSE
         )
         # Show the problematic rows in the console for quick inspection
-        print(unique(filter_check))
+        print(unique(filter_check), n = Inf)
       }
   # ## the following reservoir samples don't have a filtered volume. 
   # 
@@ -374,6 +378,77 @@ filt_chla_qaqc <- function(directory,
   #   write.csv(filter_check, paste0(outputcheck_folder, "/filtervol_check.csv"))
   #   
   # }
+  #ANTI-COMB  what samples have not yet been run?
+      # Build the anti‑combination of samples and the filtering log.
+      anti_comb <- right_join(
+        res_samp2,
+        filtering_log2,
+        by = c(
+          "Sample_date" = "Sample_date",
+          "ResSite"     = "ResSite",
+          "Rep"         = "Rep",
+          "Depth"       = "Depth",
+          "samp_type"   = "samp_type"
+        )
+      ) %>%
+        mutate(
+          ResSite     = ifelse(samp_type == 'eth_blank', NA, ResSite),
+          Sample_date = ifelse(samp_type == 'eth_blank', NA, Sample_date),
+          Sample_date = as.Date(Sample_date, origin = "1970-01-01")
+        )
+      #--- pre‑filter step ---------------------------------------------------
+      # Apply the start‑date filter only when the argument is supplied. This
+      # avoids the pipe‑into‑`{}` syntax problem and works whether `start_date`
+      # is NULL or a valid Date.
+      if (!is.null(start_date)) {
+        anti_comb <- anti_comb %>%
+          filter(!is.na(Sample_date) & Sample_date > start_date)
+      }
+      # Continue building the pipeline.
+      anti_comb <- anti_comb %>%
+        mutate(
+          Rep = ifelse(is.na(Rep), 1,
+                       ifelse(Rep == "DUP", 2, NA))
+        ) %>%
+        mutate(Sample_ID_filtlog = paste(ResSite, Sample_date, Depth, sep = " "))
+  
+  sample_status <- anti_comb |>
+    group_by(Sample_ID_filtlog) |>
+    summarise(
+      has_been_run = any(!is.na(WL750.0)),
+      .groups = "drop"
+    )
+  
+  # One row per sample ID that has already been run
+  run_samples <- sample_status |>
+    filter(has_been_run)
+  
+  # One row per sample ID that has not been run
+  not_run_samples <- sample_status |>
+    filter(!has_been_run)
+  
+  # # Final data frame: exclude all samples with at least one WL750 value
+  # not_run <- anti_comb |>
+  #   semi_join(
+  #     not_run_samples,
+  #     by = "Sample_ID_filtlog"
+  #   )
+  
+  if (nrow(not_run_samples) > 0) {
+    message("The following samples have not been run, or their spec data has not been uploaded. Double check that these samples match your expectations")
+    print(not_run_samples, n = Inf)
+    write.csv(not_run_samples, paste0(outputcheck_folder, "/notyetrun.csv"))
+  } else {
+    message("All samples in the filtering log have been run.")
+  }
+  
+  # message("Samples that have already been run:")
+  # print(run_samples, n = Inf)
+    
+    
+     
+  
+  #print("There will be multiple matches and that is ok")
   
   
   # add the vol filt and final vol used for the ethanol samples 
@@ -948,16 +1023,18 @@ filt_chla_qaqc <- function(directory,
   
   print("There are warnings because we have duplicate lab samples in the data frame.")
   
-  # If there is no sample time then set it to noon and flag as 1 
+  # If there is no sample time then set it to noon and flag as 1
   final <- chla_all2%>%
     mutate(Flag_DateTime = ifelse(is.na(Time), 1, 0),
            Time = ifelse(is.na(Time), "12:00:00", as.character(Time)),
            DateTime = ymd_hms(paste0(DateTime," ",Time))) %>%
-    mutate(Site = ifelse(Reservoir == "SNP" & Site == 50, 205, Site),  
-           Site = ifelse(Reservoir == "SNP" & Site == 40, 220, Site)) %>% 
+    mutate(Site = ifelse(Reservoir == "SNP" & Site == 50, 205, Site),
+           Site = ifelse(Reservoir == "SNP" & Site == 40, 220, Site)) %>%
+    mutate(Site = ifelse(year(DateTime)==2022 & Site==1 & Reservoir=="BVR",40,Site)) |>    # change the site from 1 to 40 in BVR
     select(Reservoir, Site, DateTime, Depth_m, Rep, Chla_ugL, Pheo_ugL,
            Flag_DateTime, Flag_Chla_ugL, Flag_Pheo_ugL)|>
-    mutate_if(is.numeric, round, digits = 4) # round to 4 digits
+    mutate_if(is.numeric, round, digits = 4)  # round to 4 digits
+
   
   # put in order
   final <- final[order(final$DateTime),]

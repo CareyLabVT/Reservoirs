@@ -16,7 +16,7 @@
 pacman::p_load(devtools, EMLassemblyline, here, xml2, XML)
 
 ##Set folder 
-folder <- paste0(here(),"./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ManualDischarge/2025/")
+folder <- paste0(here(),"./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ManualDischarge/2026/")
 
 
 
@@ -123,22 +123,22 @@ folder <- paste0(here(),"./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/Make
 # Make note of this value, as it will be your package.id below
 
 eml_file <- make_eml(path = folder,
-         dataset.title = "Manually-collected discharge data for multiple inflow and outflow tributaries at Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir, Virginia, USA from 2019-2025",
-         data.table = c("manual-discharge_2019_2025.csv",
+         dataset.title = "Manually-collected discharge data for multiple inflow and outflow tributaries at Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir, Virginia, USA from 2019-2026",
+         data.table = c("manual-discharge_2019_2026.csv",
                         "site_descriptions.csv",
-                        "manual-discharge_maintenancelog_2019_2025.csv"),
+                        "manual-discharge_maintenancelog_2019_2026.csv"),
          data.table.description = c("Manual Discharge Data",
                                     'Descriptions of sampling sites',
                                     'Manual Discharge Maintenance Log'),
-         temporal.coverage = c("2016-07-14", "2025-12-02"),
+         temporal.coverage = c("2016-07-14", "2026-12-07"),
          maintenance.description = "ongoing",
          user.id =  "ccarey",
-         other.entity = c('manual-discharge_qaqc_2019_2025.R',
-                          'manual-discharge_inspection_2019_2025.Rmd',
+         other.entity = c('manual-discharge_qaqc_2019_2026.R',
+                          'manual-discharge_inspection_2019_2026.Rmd',
                           'SOP for Manual Reservoir Continuum Discharge Data Collection and Calculation.pdf',
                           'CCR_VolumetricFlow_2020_2022_calculations.xlsx'),
-         other.entity.description = c('Script used to QAQC 2019-2025 data',
-                                      'Script used to collate 2019-2025 data for publication',
+         other.entity.description = c('Script used to QAQC 2019-2026 data',
+                                      'Script used to collate 2019-2026 data for publication',
                                       'SOPs for discharge data collection and calculation using flowmeter, salt injection, velocity float, and bucket volumetric methods',
                                       'Example spreadsheet which demonstrates the float method and bucket volumetric method calculations') ,
          #package.id = "edi.1017.23", #### this is the one that I need to change!!! For the staging environment
@@ -201,9 +201,6 @@ write_xml(doc, paste0(folder,"/",package.id,".xml"))
 # evaluation check again, until you receive a message with no errors.
 
 
-
-
-
 ## Step 17: Obtain a package.id. ####
 # this is a revision to an existing data package: already have an identifier: 202.X (x = revision number)
 ## NOTE: Will need to check geographic coordinates!!!
@@ -220,22 +217,22 @@ write_xml(doc, paste0(folder,"/",package.id,".xml"))
 # Then click 'Upload': if everything works, there will be no errors and the dataset will be uploaded!
 # Check to make sure everything looks okay on EDI Website
 # make_eml(path = folder,
-#          dataset.title = "Manually-collected discharge data for multiple inflow and outflow tributaries at Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir, Virginia, USA from 2019-2025",
-#          data.table = c("manual-discharge_2019_2025.csv",
+#          dataset.title = "Manually-collected discharge data for multiple inflow and outflow tributaries at Falling Creek Reservoir, Beaverdam Reservoir, and Carvins Cove Reservoir, Virginia, USA from 2019-2026",
+#          data.table = c("manual-discharge_2019_2026.csv",
 #                         "site_descriptions.csv",
-#                         "manual-discharge_maintenancelog_2019_2025.csv"),
+#                         "manual-discharge_maintenancelog_2019_2026.csv"),
 #          data.table.description = c("Manual Discharge Data",
 #                                     'Descriptions of sampling sites',
 #                                     'Manual Discharge Maintenance Log'),
-#          temporal.coverage = c("2016-07-14", "2025-12-02"),
+#          temporal.coverage = c("2016-07-14", "2026-12-02"),
 #          maintenance.description = "ongoing",
 #          user.id =  "ccarey",
-#          other.entity = c('manual-discharge_qaqc_2019_2025.R',
-#                           'manual-discharge_inspection_2019_2025.Rmd',
+#          other.entity = c('manual-discharge_qaqc_2019_2026.R',
+#                           'manual-discharge_inspection_2019_2026.Rmd',
 #                           'SOP for Manual Reservoir Continuum Discharge Data Collection and Calculation.pdf',
 #                           'CCR_VolumetricFlow_2020_2022_calculations.xlsx'),
-#          other.entity.description = c('Script used to QAQC 2019-2025 data',
-#                                       'Script used to collate 2019-2025 data for publication',
+#          other.entity.description = c('Script used to QAQC 2019-2026 data',
+#                                       'Script used to collate 2019-2026 data for publication',
 #                                       'SOPs for discharge data collection and calculation using flowmeter, salt injection, velocity float, and bucket volumetric methods',
 #                                       'Example spreadsheet which demonstrates the float method and bucket volumetric method calculations') ,
 #          package.id = "edi.454.8", #### this is the one that I need to change!!!

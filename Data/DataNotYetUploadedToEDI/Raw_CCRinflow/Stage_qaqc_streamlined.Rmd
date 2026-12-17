@@ -449,24 +449,24 @@ The HOBO PTs are not vented, so the air pressure from the met station on the dam
 
 ```{r barometric}
 # well baro as main
-# well_baro <- read.csv("C:/Users/abate/OneDrive/Desktop/Baro/comb_all.csv")
-# 
-# well_baro <- well_baro |> 
-#   mutate(DateTime = force_tz(ymd_hms(DateTime), tzone = tz_out)) |>  
-#   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
-#   group_by(DateTime) |>
-#   summarise(BP_well_kPa = mean(HOBO_Abs_Pres_kPa, na.rm = TRUE), .groups = "drop") |>
-#   filter(!is.nan(BP_well_kPa))
-
-well_baro <- import_site(Reservoir = "CCR", Site = "BARO", folder = "Well_BARO")
-if (is.null(well_baro) || nrow(well_baro) == 0)
-  stop("No well baro data could be imported from GitHub folder ", baro_folder)
+well_baro <- read.csv("C:/Users/abate/OneDrive/Desktop/Baro/comb_all.csv")
 
 well_baro <- well_baro |>
+  mutate(DateTime = force_tz(ymd_hms(DateTime), tzone = tz_out)) |>
   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
   group_by(DateTime) |>
   summarise(BP_well_kPa = mean(HOBO_Abs_Pres_kPa, na.rm = TRUE), .groups = "drop") |>
   filter(!is.nan(BP_well_kPa))
+
+# well_baro <- import_site(Reservoir = "CCR", Site = "BARO", folder = "Well_BARO")
+# if (is.null(well_baro) || nrow(well_baro) == 0)
+#   stop("No well baro data could be imported from GitHub folder ", baro_folder)
+# 
+# well_baro <- well_baro |>
+#   mutate(DateTime = round_date(DateTime, paste(timestep_min, "minutes"))) |>
+#   group_by(DateTime) |>
+#   summarise(BP_well_kPa = mean(HOBO_Abs_Pres_kPa, na.rm = TRUE), .groups = "drop") |>
+#   filter(!is.nan(BP_well_kPa))
 
 # dam baro as backup
 if (file.exists(met_cache)) {

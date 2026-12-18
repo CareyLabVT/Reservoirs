@@ -1,8 +1,8 @@
-# Secchi_qaqc_2023.R
-# QAQC of Secchi data from 2023
+# tss_qaqc_2023.R
+# QAQC of tss data
 # Created by ADD, modified by HLW
 # First developed: 2023-12-04
-# Last edited: 2025-12-16 - new link to the secchi file
+# Last edited: 2026-12-18 modifed to fix tss structure AEB
 
 #install.packages('pacman')
 pacman::p_load(tidyverse, lubridate,
@@ -18,14 +18,13 @@ date_attribute <- xml_find_all(eml, xpath = ".//temporalCoverage/rangeOfDates/en
 last_edi_date <- as.Date(xml_text(date_attribute)) + lubridate::days(1)
 
 
-source('https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/secchi_create.R')
+source('https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/tss_create.R')
 
-#data_file = 'https://docs.google.com/spreadsheets/d/1fvM0fDRliuthicQWZT7c9RYErikI5DwrzbOC7TCoMGI/edit#gid=1172894977'
-data_file = 'https://docs.google.com/spreadsheets/d/1BlqQqr4mgNEitkj1YYEK-DS4SDTYgDiZ8rs7TOjqGq0'
-maintenance_file <- 'Data/DataNotYetUploadedToEDI/Secchi/maintenance_log.csv'
-outfile <- './Data/DataNotYetUploadedToEDI/Secchi/secchi_L1.csv'
+data_file = 'https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0'
+maintenance_file <- 'Data/DataNotYetUploadedToEDI/Raw_TSS/maintenance_log.csv'
+outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
 
-secchi_qaqc(data_file = data_file,
+tss_qaqc(data_file = data_file,
             gsheet_data = TRUE,
             maintenance_file = maintenance_file,
             outfile = outfile, 

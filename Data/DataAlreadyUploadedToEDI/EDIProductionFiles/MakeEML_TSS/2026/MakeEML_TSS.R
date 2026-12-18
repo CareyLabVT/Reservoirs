@@ -1,7 +1,7 @@
-##MakeEML_ISCO
+##MakeEML_TSS
 ##Author: Mary Lofton
 ##Date: 07SEP19
-##Edited for ISCO by: CEB 07May25
+##Edited for TSS by: AEB 12/18/26
 
 
 #good site for step-by-step instructions
@@ -48,23 +48,23 @@ library(EMLassemblyline)
 ??template_geographic_coverage
 
 # Import templates for our dataset licensed under CCBY, with 1 table.
-template_core_metadata(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
+template_core_metadata(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
                        license = "CCBY",
                        file.type = ".txt",
                        write.file = TRUE)
 
-template_table_attributes(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-                          data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-                          data.table = c("isco_2019_2024.csv", 'site_descriptions.csv', 'isco_maintenancelog_2019_2024.csv'),
+template_table_attributes(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+                          data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+                          data.table = c("TSS_2019_2024.csv", 'site_descriptions.csv', 'TSS_maintenancelog_2019_2024.csv'),
                           write.file = TRUE)
 
 
 
 #we want empty to be true for this because we don't include lat/long
 #as columns within our dataset but would like to provide them
-template_geographic_coverage(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-                             data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-                             data.table = c("isco_2019_2024.csv", 'site_descriptions.csv'),
+template_geographic_coverage(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+                             data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+                             data.table = c("TSS_2019_2024.csv", 'site_descriptions.csv'),
                              empty = TRUE,
                              write.file = TRUE)
 
@@ -111,8 +111,8 @@ view_unit_dictionary()
 # Run this function for your dataset
 #THIS WILL ONLY WORK once you have filled out the attributes_chemistry.txt and
 #identified which variables are categorical
-template_categorical_variables(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-                               data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
+template_categorical_variables(path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+                               data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
                                write.file = TRUE)
 
 #open the created value IN A SPREADSHEET EDITOR and add a definition for each category
@@ -137,16 +137,16 @@ template_categorical_variables(path = "./Data/DataAlreadyUploadedToEDI/EDIProduc
 
 # Run this function
 make_eml(
-  path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-  data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-  eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
+  path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+  data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+  eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
   dataset.title = "Time series of total metal and nutrient loads into Falling Creek Reservoir in southwestern Virginia, USA from 2019-2024",
   temporal.coverage = c("2019-06-06", "2024-11-19"),
   maintenance.description = 'ongoing',
-  data.table = c("isco_2019_2024.csv", "isco_maintenancelog_2019_2024.csv"),
+  data.table = c("TSS_2019_2024.csv", "TSS_maintenancelog_2019_2024.csv"),
   data.table.description = c("Cumulative flow and total metal and nutrient loads", 'Log describing dataset maintenance'),
-  other.entity = c('isco_qaqc_2019_2024.R', 'isco_inspection_2019_2024.Rmd'),
-  other.entity.description = c("QAQC script which takes the output from sample collection and analysis, cleans data, and flags errant data", 'Script that uses isco_qaqc_2019_2024.R script to create the final dataframe and plots the data'),
+  other.entity = c('TSS_qaqc_2019_2024.R', 'TSS_inspection_2019_2024.Rmd'),
+  other.entity.description = c("QAQC script which takes the output from sample collection and analysis, cleans data, and flags errant data", 'Script that uses TSS_qaqc_2019_2024.R script to create the final dataframe and plots the data'),
   user.id = 'mschreib',
   user.domain = 'EDI',
   package.id = 'edi.1308.10') # This package identifier is only for the staging environment
@@ -186,16 +186,16 @@ make_eml(
 # in step 7
 
 make_eml(
-  path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-  data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
-  eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_ISCO/2025",
+  path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+  data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
+  eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEML_TSS/2025",
   dataset.title = "Time series of total metal and nutrient loads into Falling Creek Reservoir in southwestern Virginia, USA from 2019-2024",
   temporal.coverage = c("2019-06-06", "2024-11-19"),
   maintenance.description = 'ongoing',
-  data.table = c("isco_2019_2024.csv", "isco_maintenancelog_2019_2024.csv"),
+  data.table = c("TSS_2019_2024.csv", "TSS_maintenancelog_2019_2024.csv"),
   data.table.description = c("Cumulative flow and total metal and nutrient loads", 'Log describing dataset maintenance'),
-  other.entity = c('isco_qaqc_2019_2024.R', 'isco_inspection_2019_2024.Rmd'),
-  other.entity.description = c("QAQC script which takes the output from sample collection and analysis, cleans data, and flags errant data", 'Script that uses isco_qaqc_2019_2024.R script to create the final dataframe and plots the data'),
+  other.entity = c('TSS_qaqc_2019_2024.R', 'TSS_inspection_2019_2024.Rmd'),
+  other.entity.description = c("QAQC script which takes the output from sample collection and analysis, cleans data, and flags errant data", 'Script that uses TSS_qaqc_2019_2024.R script to create the final dataframe and plots the data'),
   user.id = 'mschreib',
   user.domain = 'EDI',
   package.id = 'edi.2035.1') # This is the package identifer for the production environment

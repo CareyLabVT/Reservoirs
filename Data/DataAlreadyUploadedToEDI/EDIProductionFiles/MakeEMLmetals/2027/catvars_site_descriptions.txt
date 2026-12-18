@@ -1,0 +1,17 @@
+attributeName	code	definition
+Reservoir	BVR	Beaverdam Reservoir
+Reservoir	CCR	Carvins Cove Reservoir
+Reservoir	FCR	Falling Creek Reservoir
+Site	1	Outflow spillway from Falling Creek Reservoir
+Site	40	Pelagic upstream site
+Site	50	Pelagic deep hole site
+Site	51	Pelagic site directly at Carvins Cove Reservoir dam sampled from dam walkway (site of sensors); can be sampled to 19m at full pond
+Site	100	Inflow stream site on Tunnel Branch primary inflow to Falling Creek Reservoir; long-term monitoring site where gauged weir is located
+Site	101	Inflow stream site to Carvins Cove Reservoir at Horse Pen Branch
+Site	200	Inflow stream site on Falling Creek secondary inflow to Falling Creek Reservoir; also referred to as the wetland stream
+Site	201	Inflow stream site to Carvins Cove Reservoir at Carvins Creek Stream accessed via fireroad near red barns
+Site	301	Inflow stream site to Carvins Cove Reservoir at Sawmill Branch inflow site upstream of reservoir where fire road bridge crosses the stream
+Site	400	Inflow tunnel site to Carvins Cove Reservoir at emergence of Tinker Creek Tunnel
+Site	501	Inflow tunnel site to Carvins Cove Reservoir at emergence of Catawaba Creek Tunnel
+Site	1002.1	Groundwater well spigot at the Carvins Cove cabin. Sampled at spigot on surface; pump located 91.5m below well casing.
+Site	1100	Surface groundwater seep alongside Angell Branch at Carvins Cove Reservoir. Sampled at surface (0.1m)

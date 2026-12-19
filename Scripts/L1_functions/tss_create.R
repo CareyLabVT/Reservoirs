@@ -27,11 +27,10 @@ tss_qaqc <- function(data_file,
                         outfile,
                         start_date = NULL,
                         end_date = NULL){
-  
+
         # data_file <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
         # gsheet_data <- TRUE
-        # maintenance_file <- read_csv("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv")
-        # #maintenance_file <- "C:/Users/abate/OneDrive/Documents/Github/Reservoirs/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
+        # maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
         # outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
         # start_date = NULL
         # end_date = NULL
@@ -67,8 +66,7 @@ tss_qaqc <- function(data_file,
   
   #load TSS data
   if(is.character(data_file) & gsheet_data == FALSE){
-    tss_df <- read_csv(data_file, skip = 1, col_names = CATPRES_COL_NAMES,
-                        col_types = cols(.default = col_double(), DateTime = col_datetime()))
+    tss_df <- read_csv(data_file)
 
   } else if (is.character(data_file) & gsheet_data == TRUE){
     tss_df <- gsheet::gsheet2tbl(data_file)
@@ -89,43 +87,57 @@ tss_df <- tss_df |>
 ## fill in any missing times from time sheet
 tss_df <- tss_df |>
   mutate(
-    Date_orig = lubridate::parse_date_time(DateCollected, orders = c('ymd HMS','ymd HM','mdy HM','ymd','mdy'),
+    Date_orig = lubridate::parse_date_time(DateCollected, orders = c('ymd HMS','mdy HMS','ymd HM','mdy HM','ymd','mdy'),
                                            tz = local_tz),                                   # keeps time if present
     Date_key  = as.Date(Date_orig, tz = local_tz)
   ) |>
   left_join(sampletime_sheet, by = c('Reservoir', 'Site', 'Depth_m', 'Date_key')) |>
   mutate(
-    # parse the time sheet time on its own. quiet = TRUE because rows with no
-    # recorded time (Time is NA) are expected and get flagged just below
     DateTime_sheet = ymd_hms(paste(Date_key, Time), tz = local_tz, quiet = TRUE),
-    # ISCO sites carry their own timestamp in DateCollected; everything else
-    # takes the time from the time sheet. NA means no time was recorded.
     DateTime_time = if_else(
       Site %in% isco_sites,
       Date_orig,  # ISCO timestamp already in Date
       DateTime_sheet
     ),
-    Flag_DateTime = if_else(is.na(DateTime_time), 1L, 0L),
-    # fill missing times with noon (flag 1 already set above)
+    Flag_DateTime = if_else(is.na(DateTime_time), 1L, 0L), #set missing time flag (1)
     DateTime_collected = coalesce(
       DateTime_time,
-      ymd_hms(paste(Date_key, "12:00:00"), tz = local_tz)
+      ymd_hms(paste(Date_key, "12:00:00"), tz = local_tz) #put noon for missing times
     )
   ) |>
   select(c(Reservoir, Site, Depth_m, Rep, DateTime_collected, DateFiltered, PanMass_g, FilterMassPre_g, PanAndFilterMassPost_g,
            FilterVol_L, Flag_DateTime, Flag_FilterVol_L, Flag_TSS_mgL))
 
-#Calc TSS, remove negatives
+# #flag stack helper function
+add_flag <- function(existing, condition, new_flag) {
+  case_when(
+    !condition | is.na(condition)  ~ existing,                                # condition not met: keep as is
+    is.na(existing) | existing == 0 ~ as.integer(new_flag),                   # no flag (NA or 0): replace
+    grepl(new_flag, existing)      ~ as.integer(existing),                    # already has this flag: don't duplicate
+    TRUE                           ~ as.integer(paste0(existing, new_flag))   # stack it
+  )
+}
+
+#Calc TSS, remove negatives, add automatic flags
 tss_df <- tss_df |>
   mutate(
     DateTime_filtered = lubridate::parse_date_time(
-      DateFiltered, orders = c('ymd HMS','ymd HM','mdy HM','ymd','mdy'),
+      DateFiltered, orders = c('ymd HMS','mdy HMS','ymd HM','mdy HM','ymd','mdy'),
       tz = local_tz)
   ) |>
   mutate(DateTime = DateTime_collected) |>
-  mutate(TSS_mgL = (PanAndFilterMassPost_g - (FilterMassPre_g + PanMass_g)) / FilterVol_L * 1000, #calculate TSS
-         TSS_mgL = pmax(TSS_mgL, 0)) |> #remove negative values
-  select(c(Reservoir, Site, Depth_m, DateTime, Rep, FilterVol_L, TSS_mgL, Flag_DateTime, Flag_FilterVol_L, Flag_TSS_mgL, DateTime_collected, DateTime_filtered))
+  mutate(
+    TSS_mgL = (PanAndFilterMassPost_g - (FilterMassPre_g + PanMass_g)) / FilterVol_L * 1000, # calculate TSS
+    
+    Flag_TSS_mgL = add_flag(Flag_TSS_mgL,
+                            !is.na(TSS_mgL) & TSS_mgL < 1,
+                            3),   # below MDL
+    
+    Flag_TSS_mgL = add_flag(Flag_TSS_mgL,
+                            !is.na(DateTime_filtered) &
+                              DateTime_filtered > DateTime_collected + lubridate::days(5),
+                            5)) |>  # filtered outside allowable window
+  select(c(Reservoir, Site, Depth_m, DateTime, Rep, FilterVol_L, TSS_mgL, Flag_DateTime, Flag_FilterVol_L, Flag_TSS_mgL))
 
   # filter so you just have current data
   # start_date and end_date were already parsed in local_tz at the top of the function
@@ -190,11 +202,11 @@ tss_reformat <- tss_df |>
       start <- log$TIMESTAMP_start[i] # already parsed in local_tz
       end <- log$TIMESTAMP_end[i] # already parsed in local_tz
 
-      ### Get the Reservoir Name
-      Reservoir <- log$Reservoir[i]
-
-      ### Get the Site Number
-      Site_temp <- as.numeric(log$Site[i])
+      ### Pull values
+      Reservoir <- log$Reservoir[i] #res name
+      Site_temp <- as.numeric(log$Site[i]) #Site Number
+      Depth_temp <- as.numeric(log$Depth[i])
+      Rep_temp <- as.numeric(log$Rep[i])
 
       ### Get the Maintenance Flag
       flag <- log$flag[i]
@@ -206,68 +218,57 @@ tss_reformat <- tss_df |>
       colname_start <- log$start_parameter[i]
       colname_end <- log$end_parameter[i]
 
-      ### if it is only one parameter parameter then only one column will be selected
+      ### if it is only one parameter then only one column will be selected
 
       if(is.na(colname_start)){
-
-        maintenance_cols <- colnames(tss_reformat%>%select(colname_end))
-
+        maintenance_cols <- colnames(tss_reformat %>% select(colname_end))
       }else if(is.na(colname_end)){
-
-        maintenance_cols <- colnames(tss_reformat%>%select(colname_start))
-
+        maintenance_cols <- colnames(tss_reformat %>% select(colname_start))
       }else{
-        maintenance_cols <- colnames(tss_reformat%>%select(colname_start:colname_end))
+        maintenance_cols <- colnames(tss_reformat %>% select(colname_start:colname_end))
       }
-
+      
       if(is.na(end)){
-        # If there the maintenance is ongoing then the columns will be removed until
-        # an end date is added
+        # maintenance ongoing: columns removed until an end date is added
         Time <- tss_reformat |> filter(DateTime >= start) |> select(DateTime)
-
       }else if (is.na(start)){
-        # If there is only an end date change columns from beginning of data frame until end date
+        # only an end date: from beginning of data frame until end date
         Time <- tss_reformat |> filter(DateTime <= end) |> select(DateTime)
-
       }else {
         Time <- tss_reformat |> filter(DateTime >= start & DateTime <= end) |> select(DateTime)
       }
-
-      ### This is where information in the maintenance log gets updated
-
+      
+      # rows affected by this maintenance log entry
+      rows <- tss_reformat$DateTime  %in% Time$DateTime &
+        tss_reformat$Site      %in% c(Site_temp) &
+        tss_reformat$Reservoir %in% c(Reservoir) &
+        tss_reformat$Depth_m   %in% c(Depth_temp) &
+        tss_reformat$Rep       %in% c(Rep_temp)
+      
+      flag_cols <- paste0("Flag_", maintenance_cols)
+      
       if(flag %in% c(2) & colname_start != 'Site'){ ## UPDATE THIS WITH ANY NEW FLAGS
-
-        tss_reformat[tss_reformat$DateTime %in% Time$DateTime  &
-                          tss_reformat$Site %in% c(Site_temp) &
-                          tss_reformat$Reservoir %in% c(Reservoir), maintenance_cols] <- NA
-        tss_reformat[tss_reformat$DateTime %in% Time$DateTime &
-                          tss_reformat$Site %in% c(Site_temp) &
-                          tss_reformat$Reservoir %in% c(Reservoir), paste0("Flag_",maintenance_cols)] <- flag
-
+        # field error: set data to NA, then stack flag
+        tss_reformat[rows, maintenance_cols] <- NA
+        for(fc in flag_cols){
+          tss_reformat[[fc]] <- add_flag(tss_reformat[[fc]], rows, flag)
+        }
+        
       }else if (flag %in% c(4)){
-        # value is suspect
-        tss_reformat[tss_reformat$DateTime %in% Time$DateTime &
-                          tss_reformat$Site %in% c(Site_temp) &
-                          tss_reformat$Reservoir %in% c(Reservoir), paste0("Flag_",maintenance_cols)] <- flag
-
+        # lab error: set data to NA, then stack flag
+        tss_reformat[rows, maintenance_cols] <- NA
+        for(fc in flag_cols){
+          tss_reformat[[fc]] <- add_flag(tss_reformat[[fc]], rows, flag)
+        }
+        
       }else{
         warning("Flag not coded in the L1 script. See Austin or Adrienne")
-        }
+      }
+      
       } # end for loop
     } #end conditional statement
   }
   # #### END MAINTENANCE LOG CODE #####
-
-#add in automatic flags
-
-  tss_reformat <- tss_reformat |>
-    mutate(
-      Flag_TSS_mgL = if_else(
-        !is.na(DateTime_filtered) &
-        DateTime_filtered > DateTime_collected + lubridate::days(5), #Flag for filtering outside allowable window
-        5L, Flag_DateTime),
-      Flag_TSS_mgL = if_else(!is.na(TSS_mgL) & TSS_mgL < 1, 3L, Flag_TSS_mgL) #flag for below MDL
-    )
 
 #select only columns to publish
   tss_reformat <- tss_reformat |>

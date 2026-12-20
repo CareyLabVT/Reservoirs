@@ -2,7 +2,9 @@
 #Author: Mary Lofton
 #Updated version: Austin Delany
 #Date created: 16DEC19
-#Last updated: 2024-06-16 ABP- add in start and end dates to subset L1 file
+#Last updated: 2025-02-18 ABP- added in an if statement when no observations for the current year
+## 2024-06-16 ABP- add in start and end dates to subset L1 file
+## 2026-01-04 ABP- changed the start date and end tz to UTC because everything is and was messing with cast times
 #Additional notes: This script is included with this EDI package to show which QAQC has already been applied to generate these data <and includes additional R scripts available with this package>. This script is only for internal use by the data creator team and is provided as a reference; it will not run as-is. 
 
 
@@ -116,17 +118,22 @@ fp3 <- fp2 %>%
          TotalConc_ugL, Transmission, Depth_m, Temp_degC, RFU_525nm, RFU_570nm, RFU_610nm,
          RFU_370nm, RFU_590nm, RFU_470nm) %>%
   mutate(DateTime = as.POSIXct(as_datetime(DateTime, tz = "", format = "%m/%d/%Y %I:%M:%S %p"))) %>%
-  filter(Depth_m >= 0.2) #|> 
+  filter(Depth_m >= 0.2) %>%
+  mutate(x = sapply(strsplit(x, "/"), "[", 13))
   #dplyr::mutate(DateTime = lubridate::force_tz(DateTime, tzone = "EST"),
                 #DateTime = lubridate::with_tz(DateTime, tzone = "UTC"))
 
-# #eliminate upcasts 
+# #eliminate upcasts except when all we have is the upcast
 fp_downcasts <- fp3[0,]
 upcasts <- c("20160617_FCR_50.txt","20180903_BVR_50.txt")
 
 for (i in 1:length(unique(fp3$CastID))){
 
-  if(unique(fp3$x)[i] %in% upcasts){}else{
+  if(unique(fp3$x)[i] %in% upcasts){
+    profile = subset(fp3, CastID == unique(fp3$CastID)[i])
+    fp_downcasts <- bind_rows(fp_downcasts, profile)
+    
+  }else{
   profile = subset(fp3, CastID == unique(fp3$CastID)[i])
 
   bottom <- max(profile$Depth_m)
@@ -394,11 +401,11 @@ for(i in 1:nrow(log)){
 
 ## Subset L1 file 
 
-# subset to make the L1 file 
+# subset to make the L1 file. Maybe move this earlier at some point so we can end the function earlier for no new observations for the new year. 
 
 if (!is.null(start_date)){
-  #force tz check
-  start_date <- force_tz(as.POSIXct(start_date), tzone = "America/New_York")
+  #force tz check. Put in UTC because everything else is. 
+  start_date <- force_tz(as.POSIXct(start_date), tzone = "UTC")
   
   #final$DateTime <- as.character(format(final$DateTime)) # convert DateTime to character
   
@@ -408,8 +415,8 @@ if (!is.null(start_date)){
 }
 
 if(!is.null(end_date)){
-  #force tz check
-  end_date <- force_tz(as.POSIXct(end_date), tzone = "America/New_York")
+  #force tz check. Put in UTC because everything else is
+  end_date <- force_tz(as.POSIXct(end_date), tzone = "UTC")
   
   #fp_final$DateTime <- as.character(format(fp_final$DateTime)) # convert DateTime to character
   
@@ -418,7 +425,14 @@ if(!is.null(end_date)){
   
 }
 
+# Check if there are any files for the L1. If not then end the script
 
+if(nrow(fp_final)==0){
+  
+  print("No new files for the current year")
+  
+}else{
+  
 # save the file or if Null return the file
 
 if(is.null(out_file)){
@@ -428,9 +442,9 @@ if(is.null(out_file)){
 }else{
   
     write.csv(fp_final, out_file, row.names = FALSE)
-}
+  }
 
+ } # ends the if statement when no new observations
 
-
-}
+} # ends the function
 

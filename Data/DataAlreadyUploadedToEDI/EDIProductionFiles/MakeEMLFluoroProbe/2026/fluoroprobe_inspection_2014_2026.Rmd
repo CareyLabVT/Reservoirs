@@ -1,7 +1,7 @@
 ---
 title: "FluoroProbe_inspection_2014_2026"
 author: "Adrienne + Mary"
-date: "2025-01-16"
+date: "2026-12-20"
 output: html_document
 ---
 
@@ -27,7 +27,7 @@ REVIEWERS DO NOT RUN THIS CHUNK! THIS IS FOR DATA PRODUCT LEADS ONLY!
 source("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/fluoroprobe_create.R")
 
 # ## identify latest date for data on EDI (need to add one (+1) to both dates because we want to exclude all possible start_day data and include all possible data for end_day)
-# package_ID <- 'edi.272.8' #edi.1304.1 <- this is the one currently in staging. https://portal-s.edirepository.org/nis/mapbrowse?scope=edi&identifier=1304&revision=1
+# package_ID <- 'edi.272.10' #edi.1304.1 <- this is the one currently in staging. https://portal-s.edirepository.org/nis/mapbrowse?scope=edi&identifier=1304&revision=1
 # eml <- read_metadata(package_ID)
 # date_attribute <- xml_find_all(eml, xpath = ".//temporalCoverage/rangeOfDates/beginDate/calendarDate")
 # first_edi_date <- as.Date(xml_text(date_attribute)) - lubridate::days(1)
@@ -71,6 +71,7 @@ REVIEWERS PLEASE START HERE AND THANK YOU FOR YOUR EYES ON ALL THE DATA! :-)
 #current_df <- read_csv('https://pasta-s.lternet.edu/package/data/eml/edi/1764/3/09255be1f3f7cb4f67064407aa21e2fc') %>%
   #mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
 
+#uncomment this if you are data package lead. load this in after running the above chunk
 current_df <- read_csv(here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026/fluoroprobe_2014_2026.csv")) 
 #    mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
 
@@ -123,8 +124,9 @@ PLOT_ALL_CASTS = TRUE
 #for EDI day; reviewers do not need to run this!!!
 if(PLOT_ALL_CASTS == TRUE){
 
-# Base folder for cast review plots
+# Base folder for cast review plots. Adjust this path as needed.
 cast_review_dir <- "/Users/mariapopescu/Library/CloudStorage/OneDrive-VirginiaTech/virginia tech/github_repos/EDI_cast_review"
+# Create top-level subfolders for each data type.
 for (sub in c("profiles", "RFU", "temperature", "transmission")) {
   dir.create(file.path(cast_review_dir, sub), recursive = TRUE, showWarnings = FALSE)
 }
@@ -162,14 +164,19 @@ castname <- str_replace_all(castname, "[^A-Za-z0-9_-]", "")
   #ggsave(filename = filename, plot = profile_plot, device = "png")
   
   #Maria commented out above and added this to address saving issue
-  outpath = file.path(cast_review_dir, "profiles")
-  ggsave(
-  filename = file.path(outpath, paste0(castname, ".png")),
-  plot = profile_plot,
-  width = 6,
-  height = 8,
-  dpi = 300
-)
+      # Build hierarchical output path: year / reservoir / site
+      yr <- as.character(lubridate::year(profile$DateTime[1]))
+      res <- profile$Reservoir[1]
+      site <- as.character(profile$Site[1])
+      outpath <- file.path(cast_review_dir, "profiles", yr, res, site)
+      dir.create(outpath, recursive = TRUE, showWarnings = FALSE)
+      ggsave(
+        filename = file.path(outpath, paste0(castname, ".png")),
+        plot = profile_plot,
+        width = 6,
+        height = 8,
+        dpi = 300
+      )
 
 }
 
@@ -205,13 +212,19 @@ castname <- paste(
   # filename = paste0("C:/Users/maria/OneDrive/2023 Rtudio/EDI_cast_review/RFU/",castname,".png")
   # ggsave(filename = filename, plot = profile_plot, device = "png")
    #Maria commented out above and added this to address saving issue
-  outpath = file.path(cast_review_dir, "RFU")
-  ggsave(
-  filename = file.path(outpath, paste0(castname, ".png")),
-  plot = profile_plot,
-  width = 6,
-  height = 8,
-  dpi = 300)
+      # Build hierarchical output path: year / reservoir / site
+      yr <- as.character(lubridate::year(profile$DateTime[1]))
+      res <- profile$Reservoir[1]
+      site <- as.character(profile$Site[1])
+      outpath <- file.path(cast_review_dir, "RFU", yr, res, site)
+      dir.create(outpath, recursive = TRUE, showWarnings = FALSE)
+      ggsave(
+        filename = file.path(outpath, paste0(castname, ".png")),
+        plot = profile_plot,
+        width = 6,
+        height = 8,
+        dpi = 300
+      )
 
 }
 
@@ -242,10 +255,15 @@ castname <- paste(
   # filename = paste0("C:/Users/maria/OneDrive/2023 Rtudio/EDI_cast_review/temperature",castname,".png")
   # ggsave(filename = filename, plot = profile_plot, device = "png")
    #Maria commented out above and added this to address saving issue
-  outpath = file.path(cast_review_dir, "temperature")
-  ggsave(
-  filename = file.path(outpath, paste0(castname, ".png")),
-  plot = profile_plot)
+      # Build hierarchical output path: year / reservoir / site
+      yr <- as.character(lubridate::year(profile$DateTime[1]))
+      res <- profile$Reservoir[1]
+      site <- as.character(profile$Site[1])
+      outpath <- file.path(cast_review_dir, "temperature", yr, res, site)
+      dir.create(outpath, recursive = TRUE, showWarnings = FALSE)
+      ggsave(
+        filename = file.path(outpath, paste0(castname, ".png")),
+        plot = profile_plot)
   
 }
 
@@ -275,10 +293,15 @@ castname <- paste(
   # ggsave(filename = filename, plot = profile_plot, device = "png")
  
   #Maria commented out above and added this to address saving issue
-  outpath = file.path(cast_review_dir, "transmission")
-  ggsave(
-  filename = file.path(outpath, paste0(castname, ".png")),
-  plot = profile_plot)
+      # Build hierarchical output path: year / reservoir / site
+      yr <- as.character(lubridate::year(profile$DateTime[1]))
+      res <- profile$Reservoir[1]
+      site <- as.character(profile$Site[1])
+      outpath <- file.path(cast_review_dir, "transmission", yr, res, site)
+      dir.create(outpath, recursive = TRUE, showWarnings = FALSE)
+      ggsave(
+        filename = file.path(outpath, paste0(castname, ".png")),
+        plot = profile_plot)
 
    
 }
@@ -399,13 +422,27 @@ df.final = bind_rows(df.final, fp_layer)
                       extrap = T, linear = T, duplicate = "strip")
 interp <- interp2xyz(interp, data.frame=T)
   
-  p1 <- ggplot(interp, aes(x=x, y=y))+
-  geom_raster(aes(fill=z))+
-  scale_y_reverse(expand = c(0,0))+
-  scale_x_continuous(expand = c(0, 0)) +
-  scale_fill_gradientn(colours = blue2green2red(60), na.value="gray")+
-  labs(x = "Day of year", y = "Depth (m)", title = fig_title,fill=expression(paste(mu,g/L)))+
-  theme_bw()
+      # Base heatmap of interpolated values
+      p1 <- ggplot(interp, aes(x = x, y = y)) +
+        geom_raster(aes(fill = z)) +
+        # Overlay actual observations as small black triangles to visualise interpolation density
+        geom_point(
+          data = fp_new,
+          aes(x = DOY, y = Depth_m),
+          shape = 17,            # filled triangle
+          colour = "black",
+          size = 2
+        ) +
+        scale_y_reverse(expand = c(0, 0)) +
+        scale_x_continuous(expand = c(0, 0)) +
+        scale_fill_gradientn(colours = blue2green2red(60), na.value = "gray") +
+        labs(
+          x = "Day of year",
+          y = "Depth (m)",
+          title = fig_title,
+          fill = expression(paste(mu, g/L))
+        ) +
+        theme_bw()
 
 print(p1)
 
@@ -614,5 +651,5 @@ Make sure the observations are flagged
 
 #### We will put it in the folder where the EDI production files are to make sure that it happens and to get the most recent version
 ```{r}
-download.file("https://raw.githubusercontent.com/melofton/Reservoirs/master/Scripts/L1_functions/fluoroprobe_create.R", "FluoroProbe_qaqc_2014_2024.R")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/fluoroprobe_create.R", "fluoroprobe_qaqc_2014_2026.R")
 ```

@@ -22,16 +22,16 @@
 
 pacman::p_load(devtools, EMLassemblyline, here, xml2, XML)
 
-folder <- paste0(here(), "/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2025/")
+folder <- paste0(here(), "/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026/")
 
 #Step 0: Create new dataset and do visual QAQC
 
-#' Run the visual inspection script, which is located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> FluoroProbe -> FluoroProbe_inspection_2014-2024.Rmd
+#' Run the visual inspection script, which is located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> FluoroProbe -> fluoroprobe_inspection_2014_2026.Rmd
 #' This script will both create plots for you to manually inspect the data 
 #' and create a collated dataset of historic and current year's data
 #' 
 #' Look through the plots; if additional QAQC needs to be done, record that in the
-#' maintenance log, located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> FluoroProbe -> Maintenance_Log_FluoroProbe.csv
+#' maintenance log, located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> FluoroProbe -> fluoroprobe_maintenance.csv
 #' 
 #' Trigger a run of the automatic workflow to make sure your current year's data 
 #' get updated following any revisions you've made to the maintenance log
@@ -40,13 +40,15 @@ folder <- paste0(here(), "/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/Make
 #' Or you can also run the qaqc function by re-knitting the visual inspection script
 
 #Step 1: Create a directory for your dataset
-#in this case, our directory is Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2025
+#in this case, our directory is Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026
 
 #Step 2: Move your dataset to the directory.
 
-#' Also move your qaqc script, which is located in Reservoirs -> Scripts -> L1_generation_scripts -> fluoroprobe_qaqc.
-#' Also move your maintenance log, which is located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> Raw_fluoroprobe -> Maintenance_Log_FluoroProbe.csv
-#' Also move your visual inspection script, which is located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> Raw_fluoroprobe -> FluoroProbe_inspection_2014-2023.Rmd
+#' Also move your qaqc script, which is located in Reservoirs -> Scripts -> L1_functions -> fluoroprobe_create.R
+#' Also move your maintenance log, which is located in Reservoirs -> Data ->
+    #' DataNotYetUploadedToEDI -> FluoroProbe -> fluoroprobe_maintenance.csv
+
+#' Also move your visual inspection script, which is located in Reservoirs -> Data -> DataNotYetUploadedToEDI -> FluoroProbe -> fluoroprobe_inspection_2014_2026.Rmd
 #' Also make sure you have a site_descriptions.csv file in there which is up to date
 #' So you should be publishing five files in total: data, qaqc script, maintenance
 #' log, visual inspection script, site description file
@@ -94,7 +96,7 @@ folder <- paste0(here(), "/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/Make
 
 template_table_attributes(path = folder,
                           data.path = folder,
-                          data.table = "fluoroprobe_2014_2025.csv",
+                          data.table = "fluoroprobe_2014_2026.csv",
                           write.file = TRUE)
 
 template_table_attributes(path = folder,
@@ -104,7 +106,7 @@ template_table_attributes(path = folder,
 
 template_table_attributes(path = folder,
                           data.path = folder,
-                          data.table = "Maintenance_Log_FluoroProbe_2014_2023.txt",
+                          data.table = "fluoroprobe_maintenancelog_2014_2026.csv",
                           write.file = TRUE)
 
 
@@ -112,7 +114,7 @@ template_table_attributes(path = folder,
 #as columns within our dataset but would like to provide them
 template_geographic_coverage(path = folder,
                              data.path = folder,
-                             data.table = "FluoroProbe.csv",
+                             data.table = "fluoroprobe_2014_2026.csv",
                              empty = TRUE,
                              write.file = TRUE)
 
@@ -194,20 +196,20 @@ eml_file <- make_eml(
   path = folder,
   data.path = folder,
   eml.path = folder,
-  dataset.title = "Time-series of high-frequency profiles of fluorescence-based phytoplankton spectral groups in Beaverdam Reservoir, Carvins Cove Reservoir, Falling Creek Reservoir, Gatewood Reservoir, and Spring Hollow Reservoir in southwestern Virginia, USA 2014-2025",
-  temporal.coverage = c("2014-05-04", "2025-12-02"),
+  dataset.title = "Time-series of high-frequency profiles of fluorescence-based phytoplankton spectral groups in Beaverdam Reservoir, Carvins Cove Reservoir, Falling Creek Reservoir, Gatewood Reservoir, and Spring Hollow Reservoir in southwestern Virginia, USA 2014-2026",
+  temporal.coverage = c("2014-05-04", "2026-12-08"),
   maintenance.description = 'ongoing',
-  data.table = c("fluoroprobe_2014_2025.csv", "site_descriptions.csv","fluoroprobe_maintenancelog_2014_2025.csv"),
-  #data.table.name = c("fluoroprobe_2014_2025", "site_descriptions","fluoroprobe_maintenancelog_2014_2025"),
+  data.table = c("fluoroprobe_2014_2026.csv", "site_descriptions.csv","fluoroprobe_maintenancelog_2014_2026.csv"),
+  #data.table.name = c("fluoroprobe_2014_2026", "site_descriptions","fluoroprobe_maintenancelog_2014_2026"),
   data.table.description = c("Reservoir FluoroProbe dataset","Sampling site descriptions","FluoroProbe maintenance log"),
-  other.entity = c("fluoroprobe_qaqc_2014_2025.R","fluoroprobe_inspection_2014_2025.Rmd"),
-  #other.entity.name = c("fluoroprobe_qaqc_2014_2025","fluoroprobe_inspection_2014_2025"),
-  other.entity.description = c("data aggregation and quality control script used to generate fluoroprobe_2014_2025.csv by applying automated QA/QC and maintenance log","data visual inspection script that was used to check fluoroprobe_2014_2025.csv before publishing"),
+  other.entity = c("fluoroprobe_qaqc_2014_2026.R","fluoroprobe_inspection_2014_2026.Rmd"),
+  #other.entity.name = c("fluoroprobe_qaqc_2014_2026","fluoroprobe_inspection_2014_2026"),
+  other.entity.description = c("data aggregation and quality control script used to generate fluoroprobe_2014_2026.csv by applying automated QA/QC and maintenance log","data visual inspection script that was used to check fluoroprobe_2014_2026.csv before publishing"),
   #user.id = 'melofton',
   user.id = 'ccarey',
   user.domain = 'EDI',
- # package.id = 'edi.1764.7', ## This is for staging
- package.id = 'edi.272.10', ### This is for the production environment
+  package.id = 'edi.1764.7', ## This is for staging
+ #package.id = 'edi.272.10', ### This is for the production environment
   write.file = T, ### write the file to the folder
   return.obj = T) ## return the object so we can get the package.id
 
@@ -281,21 +283,19 @@ write_xml(doc, paste0(folder,package.id,".xml"))
 # in step 7
 
 # make_eml(
-#   path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2024",
-#   data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2024",
-#   eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2024",
-#   dataset.title = "Time-series of high-frequency profiles of fluorescence-based phytoplankton spectral groups in Beaverdam Reservoir, Carvins Cove Reservoir, Falling Creek Reservoir, Gatewood Reservoir, and Spring Hollow Reservoir in southwestern Virginia, USA 2014-2024",
-#   temporal.coverage = c("2014-05-04", "2024-11-19"),
+#   path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026",
+#   data.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026",
+#   eml.path = "./Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026",
+#   dataset.title = "Time-series of high-frequency profiles of fluorescence-based phytoplankton spectral groups in Beaverdam Reservoir, Carvins Cove Reservoir, Falling Creek Reservoir, Gatewood Reservoir, and Spring Hollow Reservoir in southwestern Virginia, USA 2014-2026",
+#   temporal.coverage = c("2014-05-04", "2026-12-08"),
 #   maintenance.description = 'ongoing',
-#   data.table = c("fluoroprobe_2014_2024.csv", "site_descriptions.csv","fluoroprobe_maintenance_2014_2024.csv"),
-#   data.table.name = c("fluoroprobe_2014_2024.csv", "site_descriptions.csv","fluoroprobe_maintenance_2014_2024.csv"),
+#   data.table = c("fluoroprobe_2014_2026.csv", "site_descriptions.csv","fluoroprobe_maintenancelog_2014_2026.csv"),
 #   data.table.description = c("Reservoir FluoroProbe dataset","Sampling site descriptions","FluoroProbe maintenance log"),
-#   other.entity = c("fluoroprobe_qaqc_2014_2024.R","fluoroprobe_inspection_2014_2024.Rmd"),
-#   other.entity.name = c("fluoroprobe_qaqc_2014_2024.R","fluoroprobe_inspection_2014_2024.Rmd"),
-#   other.entity.description = c("data aggregation and quality control script used to generate fluoroprobe_2014_2024.csv by applying automated QA/QC and maintenance log","data visual inspection script that was used to check fluoroprobe_2014_2024.csv before publishing"),
+#   other.entity = c("fluoroprobe_qaqc_2014_2026.R","fluoroprobe_inspection_2014_2026.Rmd"),
+#   other.entity.description = c("data aggregation and quality control script used to generate fluoroprobe_2014_2026.csv by applying automated QA/QC and maintenance log","data visual inspection script that was used to check fluoroprobe_2014_2026.csv before publishing"),
 #   user.id = 'ccarey',
 #   user.domain = 'EDI',
-#   package.id = 'edi.272.9')
+#   package.id = 'edi.272.11')
 
 # Once your xml file with your PUBLISHED package.id is Done, return to the 
 # EDI Production environment (https://portal.edirepository.org/nis/home.jsp)

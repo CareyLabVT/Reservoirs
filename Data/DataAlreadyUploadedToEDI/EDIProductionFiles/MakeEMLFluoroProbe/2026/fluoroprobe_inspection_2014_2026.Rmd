@@ -61,18 +61,65 @@ current_df <- fluoroprobe_qaqc(repo_link = repo_link,
                  start_date = start_date,
                  end_date = end_date) 
 
-write.csv(current_df, "./fluoroprobe_2014_2026.csv", row.names = FALSE)
+# write.csv(current_df, "./fluoroprobe_2014_2026.csv", row.names = FALSE)
+
+#need to save like this
+fluoroprobe_eml_dir <- here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026")
+if (!dir.exists(fluoroprobe_eml_dir)) dir.create(fluoroprobe_eml_dir, recursive = TRUE, showWarnings = FALSE)
+
+out_csv_path <- file.path(fluoroprobe_eml_dir, "fluoroprobe_2014_2026.csv")
+write.csv(current_df, out_csv_path, row.names = FALSE)
+message("Wrote ", nrow(current_df), " rows to ", out_csv_path)
 ```
 
 ## Read in built dataframe - reviewers start here!
 REVIEWERS PLEASE START HERE AND THANK YOU FOR YOUR EYES ON ALL THE DATA! :-)
 ```{r}
-# THIS LINK SHOULD BE UPDATED WITH THE MOST RECENT PASTA LINK FROM THE EDI STAGING ENVIRONMENT!
-#current_df <- read_csv('https://pasta-s.lternet.edu/package/data/eml/edi/1764/3/09255be1f3f7cb4f67064407aa21e2fc') %>%
-  #mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
 
-#uncomment this if you are data package lead. load this in after running the above chunk
-current_df <- read_csv(here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026/fluoroprobe_2014_2026.csv")) 
+# ------------------------------------------------------------
+## ------------------------------------------------------------
+## 1  Set your EDI access key (only the key value, no "?key=" prefix)
+## ------------------------------------------------------------
+# Staging (use the key you generated for the staging environment)
+myEDIAccessKey <- "ACCESS KEY"   # ← replace, keep the quotes
+# Production (uncomment when you are ready to publish)
+# myEDIAccessKey <- "YOUR_PUBLISHED_ACCESS_KEY"
+
+## ------------------------------------------------------------
+## 2  Define the PASTA *entity* for the package you want to read
+## ------------------------------------------------------------
+# This is the part after ".../package/data/eml/".  Update it whenever a new
+## package version is released (e.g. from the EDI “Staging” page).
+staged_entity <- "edi/1764/8/c52fa9d4d5100320d3ab596ecb041f41" #<- REPLACE LINK HERE
+
+## ------------------------------------------------------------
+## 3  Build the complete download URL (the key is appended automatically)
+## ------------------------------------------------------------
+staged_url <- paste0(
+  "https://pasta-s.lternet.edu/package/data/eml/",
+  staged_entity,
+  "?key=", myEDIAccessKey
+)
+
+## ------------------------------------------------------------
+## 4  Read the data (timezone forced to New York)
+## ------------------------------------------------------------
+ current_df <- readr::read_csv(staged_url) #%>%
+#    dplyr::mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
+
+## ------------------------------------------------------------
+## 5  (Optional) Load the locally‑generated CSV instead of the EDI copy
+## ------------------------------------------------------------
+# current_df <- readr::read_csv(
+#   here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026/fluoroprobe_2014_2026.csv")
+# ) %>%
+#   dplyr::mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
+## ------------------------------------------------------------
+
+# ------------------------------------------------------------
+
+# #uncomment this if you are data package lead. load this in after running the above chunk
+# current_df <- read_csv(here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFluoroProbe/2026/fluoroprobe_2014_2026.csv")) 
 #    mutate(DateTime = force_tz(DateTime, tzone = "America/New_York"))
 
 # double-check time zone

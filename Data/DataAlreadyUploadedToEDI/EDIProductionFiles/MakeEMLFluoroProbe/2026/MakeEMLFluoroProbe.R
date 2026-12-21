@@ -7,14 +7,14 @@
 #https://ediorg.github.io/EMLassemblyline/articles/overview.html
 #https://github.com/EDIorg/EMLassemblyline/blob/master/documentation/instructions.md
 #and links therein
-
-# Install devtools
+# 
+# #Install devtools
 # install.packages("devtools")
-
-# Load devtools
+# 
+# #Load devtools
 # library(devtools)
-
-# Install and load EMLassemblyline
+# 
+# #Install and load EMLassemblyline
 # install_github("EDIorg/EMLassemblyline")
 # library(EMLassemblyline)
 
@@ -208,7 +208,7 @@ eml_file <- make_eml(
   #user.id = 'melofton',
   user.id = 'ccarey',
   user.domain = 'EDI',
-  package.id = 'edi.1764.7', ## This is for staging
+  package.id = 'edi.1764.9', ## This is for staging. udpated Dec 20, 2026 @9pm
  #package.id = 'edi.272.10', ### This is for the production environment
   write.file = T, ### write the file to the folder
   return.obj = T) ## return the object so we can get the package.id

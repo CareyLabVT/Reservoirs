@@ -22,19 +22,19 @@ pacman::p_load(tidyverse, lubridate,
 #   4: Lab protocol not followed, values suspect - maintenance log
 #   5: Field protocol not followed, values suspect - maintenance log
 
-# tss_qaqc <- function(data_file,
-#                         gsheet_data = TRUE,
-#                         maintenance_file = NULL,
-#                         outfile,
-#                         start_date = NULL,
-#                         end_date = NULL){
+tss_qaqc <- function(data_file,
+                        gsheet_data = TRUE,
+                        maintenance_file = NULL,
+                        outfile,
+                        start_date = NULL,
+                        end_date = NULL){
 
-        data_file <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
-        gsheet_data <- TRUE
-        maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
-        outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
-        start_date = NULL
-        end_date = NULL
+        # data_file <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
+        # gsheet_data <- TRUE
+        # maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
+        # outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
+        # start_date = NULL
+        # end_date = NULL
 
   ## all dates/times in this script are in local time (America/New_York)
   local_tz <- "America/New_York"
@@ -80,6 +80,8 @@ pacman::p_load(tidyverse, lubridate,
   }
 
 #set data types and establish flag columns
+tss_orig <- tss_df  
+  
 tss_df <- tss_df |>
   select(Reservoir, Site, Depth_m, Rep, DateCollected, DateFiltered, PanMass_g, FilterMassPre_g, PanAndFilterMassPost_g, FilterVol_L) |>
   mutate(Reservoir = as.character(Reservoir),
@@ -311,6 +313,6 @@ tss_reformat <- tss_df |>
     write_csv(tss_reformat, outfile)
   }
 
-  # return(tss_reformat)
+   return(tss_reformat)
   } # ends the if statement
-# } # ends the function
+ } # ends the function

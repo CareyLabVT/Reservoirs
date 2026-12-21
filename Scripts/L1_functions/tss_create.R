@@ -16,27 +16,31 @@ pacman::p_load(tidyverse, lubridate,
 #   1: Time not recorded, set to noon
 #
 # TSS_mgL/FilteredVol_L Flags:
-#   2: Field protocol not followed, values suspect - maintenance log
-#   3: Value below detection limit - auto
+#   0: Good data
+#   2: Value below detection limit - auto
+#   3: Sample was filtered > 5 days after collection - auto
 #   4: Lab protocol not followed, values suspect - maintenance log
-#   5: Sample was filtered > 5 days after collection - auto
+#   5: Field protocol not followed, values suspect - maintenance log
 
-tss_qaqc <- function(data_file,
-                        gsheet_data = TRUE,
-                        maintenance_file = NULL,
-                        outfile,
-                        start_date = NULL,
-                        end_date = NULL){
+# tss_qaqc <- function(data_file,
+#                         gsheet_data = TRUE,
+#                         maintenance_file = NULL,
+#                         outfile,
+#                         start_date = NULL,
+#                         end_date = NULL){
 
-        # data_file <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
-        # gsheet_data <- TRUE
-        # maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
-        # outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
-        # start_date = NULL
-        # end_date = NULL
+        data_file <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
+        gsheet_data <- TRUE
+        maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
+        outfile <- './Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv'
+        start_date = NULL
+        end_date = NULL
 
   ## all dates/times in this script are in local time (America/New_York)
   local_tz <- "America/New_York"
+  
+  ## define MDL for TSS (sqrt(3)*balance precision)
+  MDL <- 1.7 #mg/L
 
   ## parse the requested window in local time right away so every later
   ## comparison (data, maintenance log) uses the same timezone
@@ -130,13 +134,13 @@ tss_df <- tss_df |>
     TSS_mgL = (PanAndFilterMassPost_g - (FilterMassPre_g + PanMass_g)) / FilterVol_L * 1000, # calculate TSS
     
     Flag_TSS_mgL = add_flag(Flag_TSS_mgL,
-                            !is.na(TSS_mgL) & TSS_mgL < 1,
-                            3),   # below MDL
+                            !is.na(TSS_mgL) & TSS_mgL < MDL,
+                            2),   # below MDL
     
     Flag_TSS_mgL = add_flag(Flag_TSS_mgL,
                             !is.na(DateTime_filtered) &
                               DateTime_filtered > DateTime_collected + lubridate::days(5),
-                            5)) |>  # filtered outside allowable window
+                            3)) |>  # filtered outside allowable window
   select(c(Reservoir, Site, Depth_m, DateTime, Rep, FilterVol_L, TSS_mgL, Flag_DateTime, Flag_FilterVol_L, Flag_TSS_mgL))
 
   # filter so you just have current data
@@ -205,7 +209,7 @@ tss_reformat <- tss_df |>
       ### Pull values
       Reservoir <- log$Reservoir[i] #res name
       Site_temp <- as.numeric(log$Site[i]) #Site Number
-      Depth_temp <- as.numeric(log$Depth[i])
+      Depth_temp <- as.numeric(log$Depth_m[i])
       Rep_temp <- as.numeric(log$Rep[i])
 
       ### Get the Maintenance Flag
@@ -247,16 +251,16 @@ tss_reformat <- tss_df |>
       
       flag_cols <- paste0("Flag_", maintenance_cols)
       
-      if(flag %in% c(2) & colname_start != 'Site'){ ## UPDATE THIS WITH ANY NEW FLAGS
-        # field error: set data to NA, then stack flag
-        tss_reformat[rows, maintenance_cols] <- NA
+      if(flag %in% c(4) & colname_start != 'Site'){ ## UPDATE THIS WITH ANY NEW FLAGS
+        # lab error: set data to NA, then stack flag
+        #tss_reformat[rows, maintenance_cols] <- NA #just flag for now
         for(fc in flag_cols){
           tss_reformat[[fc]] <- add_flag(tss_reformat[[fc]], rows, flag)
         }
         
-      }else if (flag %in% c(4)){
-        # lab error: set data to NA, then stack flag
-        tss_reformat[rows, maintenance_cols] <- NA
+      }else if (flag %in% c(5)){
+        # field error: set data to NA, then stack flag
+        #tss_reformat[rows, maintenance_cols] <- NA #just flag for now
         for(fc in flag_cols){
           tss_reformat[[fc]] <- add_flag(tss_reformat[[fc]], rows, flag)
         }
@@ -307,6 +311,6 @@ tss_reformat <- tss_df |>
     write_csv(tss_reformat, outfile)
   }
 
-  return(tss_reformat)
+  # return(tss_reformat)
   } # ends the if statement
-} # ends the function
+# } # ends the function

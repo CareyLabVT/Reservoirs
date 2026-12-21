@@ -90,7 +90,9 @@ myEDIAccessKey <- "ACCESS KEY"   # ← replace, keep the quotes
 ## ------------------------------------------------------------
 # This is the part after ".../package/data/eml/".  Update it whenever a new
 ## package version is released (e.g. from the EDI “Staging” page).
-staged_entity <- "edi/1764/8/c52fa9d4d5100320d3ab596ecb041f41" #<- REPLACE LINK HERE
+
+#EDIT THIS LINK!!!
+staged_entity <- "edi/1764/9/b5ba982979bb2c159b787e638b8a0197" #<- REPLACE LINK HERE
 
 ## ------------------------------------------------------------
 ## 3  Build the complete download URL (the key is appended automatically)

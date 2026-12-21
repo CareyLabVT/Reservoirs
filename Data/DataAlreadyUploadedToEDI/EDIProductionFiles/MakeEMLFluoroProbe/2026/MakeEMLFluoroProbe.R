@@ -163,6 +163,8 @@ view_unit_dictionary()
 # Run this function for your dataset
 #THIS WILL ONLY WORK once you have filled out the attributes_FluoroProbe.txt and
 #identified which variables are categorical
+#NOTE. YOU CAN ALSO COPY THE ATTRIBUTES FILE FROM LAST YEAR AND RENAME IT TO THIS YEAR
+
 template_categorical_variables(path = folder,
                                data.path = folder,
                                write.file = TRUE)

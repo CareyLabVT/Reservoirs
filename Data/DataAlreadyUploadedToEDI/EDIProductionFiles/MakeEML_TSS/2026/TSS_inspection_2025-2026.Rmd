@@ -1,0 +1,162 @@
+---
+title: "TSS_inspection_2025_2026"
+author: "Adrienne and Dexter"
+date: "2026-01-15"
+output: html_document
+---
+
+12/16/2026 - AEB updated plotting
+12/18/2026 - AEB modified for TSS
+
+The script serves as a visual QAQC for TSS
+
+For EDI review run chunk 'r setup packages' then start at section 'Start here to read in EDI data' on line 171
+
+## R Markdown Guide
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document.
+
+```{r setup packages, include=FALSE}
+
+knitr::opts_chunk$set(echo = TRUE)
+
+# Add the names of the packages 
+pacman::p_load(tidyverse, lubridate, gsheet, dplyr, readr, htmltools, plotly)
+
+# QAQC function
+source('https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Scripts/L1_functions/tss_create.R')
+
+#load EDI access key
+edi_key <- Sys.getenv('EDI_ACCESS_KEY')
+
+```
+
+
+
+```{r Create the data file}
+
+gsheet_url <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA9HODGoiSKXnj_FmVQY/edit?gid=0#gid=0"
+maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
+
+## Run function
+staged_edi <- tss_qaqc(data_file = gsheet_url, 
+                     gsheet_data = TRUE,
+                     maintenance_file = maintenance_file, 
+                     outfile= NULL,
+                     start_date = NULL,
+                     end_date = NULL)
+
+## Date trimming variables for plotting
+start_date <- min(staged_edi$DateTime)
+end_date <- max(staged_edi$DateTime)
+start_trim_date <- as.POSIXct("2026-01-01")
+end_trim_date <- as.POSIXct("2026-12-31")
+
+```
+
+## Start here to read in EDI data 
+
+REVIEWERS- If you are reviewing this data package replace the pasta link with the one from EDI. If there are questions ask the data point person. If there is a warning for HTTP error 404 that means you EDI link is old and make sure you have the most recent one. 
+
+
+```{r QAQC file or READ IN EDI FOR REVIEWER, include=FALSE}
+
+# For REVIEWERS: Run this section to pull the data from EDI which is in staging as a check of the data.
+# MAKE SURE TO UPDATE THE PASTA FROM THE VERSION YOU WANT. 
+
+### CHANGE THIS LINK BELOW ###      
+#staged_edi <-read_csv(paste0("https://pasta-s.lternet.edu/package/data/eml/edi/1017/22/0e7fe16623a1ad2a67774c23ce8a29d8?key=", edi_key)
+
+## Force files from EDI to have an EST timestamp
+#staged_edi$DateTime <- force_tz(as.POSIXct(staged_edi$DateTime), tzone = "America/New_York")
+
+```
+
+#Check for negative values.
+#anything < -0.1 should be checked; remeasured/checked data inputs.
+#once check is cleared, then can zero out any negatives
+
+```{r Check flags}
+##change these back to current_df if not testing EDI staged data
+
+### Check flags 
+Flags=staged_edi%>%
+  select(DateTime, starts_with("Flag"))
+
+RowsNA=Flags[!complete.cases(Flags), ] # Keep only the complete rows
+
+#check the flag column
+Flags=staged_edi%>%
+  select(starts_with("Flag"))
+
+# Make a table with the number of times a flag was used
+for(f in 1:(ncol(Flags))){
+  #print(colnames(Flags[f]))
+  print(table(Flags[,f], useNA = "always"))
+}
+```
+#Visually inspect data (current year)
+
+```{r plots}
+# ### Look at data
+current_df <- staged_edi |>
+  filter(DateTime >= start_trim_date,
+         DateTime <= end_trim_date)
+
+sites <- unique(staged_edi$Site)
+
+for (i in sites){
+  
+  i_df <- current_df |>
+    filter(Site == i)
+  
+a <- ggplot(current_df, aes(x = DateTime, y = TSS_mgL)) +
+  geom_point(aes(color = factor(Flag_TSS_mgL))) +
+  ggtitle(paste0("TSS of current year at site ", i))
+
+print(a)
+}
+```
+
+```{r Make new CSV with current and historic files}
+
+# Need to decide on a naming convention for this file
+write.csv(staged_edi, "tss_2025_2026.csv", row.names = F)
+
+```
+
+```{r Download files into folder}
+
+# Maintenance Log
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv")
+
+# qaqc function
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Scripts/L1_functions/tss_create.R", "tss_qaqc_2025_2026.R")
+
+```
+
+```{r Make site description file}
+ # These lines of code make the csv of the site descriptions with lat and long
+
+  # Use Gsheet because you don't need to authenticate it. 
+sites <- gsheet::gsheet2tbl("https://docs.google.com/spreadsheets/d/1TlQRdjmi_lzwFfQ6Ovv1CAozmCEkHumDmbg_L4A2e-8/edit#gid=1244423834")
+
+  data <- staged_edi #This is the line you need to modify!
+  
+  trim_sites = function(data,sites){
+    data_res_site=data%>% #Create a Reservoir/Site combo column
+      mutate(res_site = trimws(paste0(Reservoir,Site)))
+    sites_merged = sites%>% #Filter to Sites that are in the dataframe
+      mutate(res_site = trimws(paste0(Reservoir,Site)))%>%
+      filter(res_site%in%data_res_site$res_site)%>%
+      select(-res_site)
+  }
+  
+sites_trimmed = trim_sites(data,sites) 
+  
+write.csv(sites_trimmed,"site_descriptions.csv", row.names=F)# Write to file
+
+```
+

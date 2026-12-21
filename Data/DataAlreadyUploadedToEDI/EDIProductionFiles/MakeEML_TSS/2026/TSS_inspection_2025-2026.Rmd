@@ -4,8 +4,6 @@ author: "Adrienne and Dexter"
 date: "2026-01-15"
 output: html_document
 ---
-
-12/16/2026 - AEB updated plotting
 12/18/2026 - AEB modified for TSS
 
 The script serves as a visual QAQC for TSS
@@ -41,12 +39,15 @@ gsheet_url <- "https://docs.google.com/spreadsheets/d/1U9RFpc8Zpky1LAKU86zmCrYAA
 maintenance_file <- "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv"
 
 ## Run function
-staged_edi <- tss_qaqc(data_file = gsheet_url, 
+staged_edi <- tss_qaqc(data_file = gsheet_url,
                      gsheet_data = TRUE,
-                     maintenance_file = maintenance_file, 
+                     maintenance_file = maintenance_file,
                      outfile= NULL,
                      start_date = NULL,
                      end_date = NULL)
+
+# #to by pass commits for now
+# staged_edi <- read.csv("C:/Users/abate/OneDrive/Documents/Github/Reservoirs/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_L1.csv")
 
 ## Date trimming variables for plotting
 start_date <- min(staged_edi$DateTime)
@@ -77,10 +78,23 @@ REVIEWERS- If you are reviewing this data package replace the pasta link with th
 #Check for negative values.
 #anything < -0.1 should be checked; remeasured/checked data inputs.
 #once check is cleared, then can zero out any negatives
+```{r}
+neg_values <- staged_edi |>
+  filter(TSS_mgL < -1)
+
+if (nrow(neg_values) > 0) {
+  stop("Samples found to have large negative values. Please re-weigh the samples listed in neg_values.")
+}
+  
+#set any small negative values to 0
+staged_edi <- staged_edi |>
+  mutate(TSS_mgL = ifelse(TSS_mgL < 0, 0, TSS_mgL))
+
+```
+
+
 
 ```{r Check flags}
-##change these back to current_df if not testing EDI staged data
-
 ### Check flags 
 Flags=staged_edi%>%
   select(DateTime, starts_with("Flag"))
@@ -97,28 +111,148 @@ for(f in 1:(ncol(Flags))){
   print(table(Flags[,f], useNA = "always"))
 }
 ```
+
+#standardize colors and shapes for plotting
+```{r}
+flags <- as.character(sort(unique(staged_edi$Flag_TSS_mgL)))
+others <- setdiff(flags, "0")
+
+flag_colors <- c("0" = "black", setNames(scales::hue_pal()(length(others)), others))
+flag_shapes <- c("0" = 16, setNames(rep_len(c(17, 15, 18, 8, 3, 4, 7), length(others)), others))
+
+flag_scales <- list(
+  scale_color_manual(name = "Flag", values = flag_colors),
+  scale_shape_manual(name = "Flag", values = flag_shapes)
+)
+
+```
+
+#Visualize how different replicates are 
+Some natural variation is to be expected, especially for stream samples
+
+```{r, warning = FALSE}
+
+#all samples sd (should be qualitative only since n=2 for most)
+sd_check <- staged_edi |>
+  filter(Site != 301.1) |>
+  group_by(Reservoir, Site, Depth_m, DateTime) |>
+  summarise(sd_check = sd(TSS_mgL),
+            Flag_TSS_mgL = paste(sort(unique(Flag_TSS_mgL)), collapse = ", "),
+            .groups = "drop")
+
+p <- ggplot(sd_check) +
+  geom_point(aes(x = DateTime, y = sd_check, 
+                 shape = factor(Flag_TSS_mgL), color = (Flag_TSS_mgL))) +
+  flag_scales +
+   geom_hline(yintercept = 0) +
+  facet_wrap(~Reservoir + Site + Depth_m, nrow = 2) +
+  ggtitle("Stdev of Replicates in all samples")
+
+ggplotly(p)
+
+#Flag 0 samples sd_check
+sd_check_0 <- sd_check |>
+  filter(Flag_TSS_mgL == 0)
+
+# f <- ggplot(sd_check_0) +
+#   geom_point(aes(x = DateTime, y = sd_check, 
+#                  shape = factor(Flag_TSS_mgL), color = Flag_TSS_mgL)) +
+#   flag_scales +
+#   geom_hline(yintercept = 0) +
+#   facet_wrap(~Reservoir + Site + Depth_m, nrow = 2) +
+#   ggtitle("Stdev of Replicates in samples with Flag 0")
+# 
+# ggplotly(f)
+
+f <- p + sd_check_0 +
+  ggtitle("Stdev of Replicates in samples with Flag 0")
+
+ggplotly(f)
+
+```
 #Visually inspect data (current year)
 
-```{r plots}
+```{r plots, warning = FALSE}
 # ### Look at data
+sites <- unique(staged_edi$Site)
+
+site_depths <- staged_edi |>
+  distinct(Site, Depth_m) |>
+  arrange(Site, Depth_m)
+
 current_df <- staged_edi |>
+  mutate(DateTime = as.POSIXct(DateTime, tz = "America/New_York")) |>
   filter(DateTime >= start_trim_date,
          DateTime <= end_trim_date)
 
-sites <- unique(staged_edi$Site)
-
-for (i in sites){
+plot_list <- Map(function(site, depth) {
   
   i_df <- current_df |>
-    filter(Site == i)
+    filter(Site == site, Depth_m %in% depth)
   
-a <- ggplot(current_df, aes(x = DateTime, y = TSS_mgL)) +
-  geom_point(aes(color = factor(Flag_TSS_mgL))) +
-  ggtitle(paste0("TSS of current year at site ", i))
+  a <- ggplot(i_df, aes(x = DateTime, y = TSS_mgL)) +
+    geom_point(aes(color = factor(Flag_TSS_mgL), shape = factor(Flag_TSS_mgL))) +
+    flag_scales +
+    scale_x_datetime(date_breaks = "3 months", date_labels = "%b %Y") +
+    ggtitle(paste0("TSS of current year at site ", site, ", depth ", depth, " m"))
+  
+ggplotly(a) 
+}, site_depths$Site, site_depths$Depth_m)
 
-print(a)
-}
+htmltools::tagList(unname(plot_list))
+
+
 ```
+
+```{r}
+#box plots
+box_df <- staged_edi |>
+  arrange(Site, Depth_m) |>
+  mutate(Site_Depth = paste0(Site, " (", Depth_m, " m)"),
+         Site_Depth = factor(Site_Depth, levels = unique(Site_Depth))) |>
+  filter(Site != 301.1) #remove storm samples to make viewing better
+
+b <- ggplot(box_df, aes(x = Site_Depth, y = TSS_mgL)) +
+  geom_boxplot() +
+  labs(title = "TSS by site and depth",
+       x = "Site (depth)", y = "TSS (mg/L)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggplotly(b)
+
+
+#box plots only flag 0
+box_df_0 <- box_df |>
+  filter(Flag_TSS_mgL == 0)
+
+c <- ggplot(box_df_0, aes(x = Site_Depth, y = TSS_mgL)) +
+  geom_boxplot() +
+  labs(title = "Flag 0 - TSS by site and depth",
+       x = "Site (depth)", y = "TSS (mg/L)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggplotly(c) 
+```
+
+```{r, Plot all data}
+all_plot_list <- Map(function(site, depth) {
+  
+  i_df <- staged_edi |>
+    filter(Site == site, Depth_m %in% depth)
+  
+  a <- ggplot(i_df, aes(x = DateTime, y = TSS_mgL)) +
+    geom_point(aes(shape = factor(Flag_TSS_mgL), color = factor(Flag_TSS_mgL))) +
+    flag_scales +
+    scale_x_datetime(date_breaks = "3 months", date_labels = "%b %Y") +
+    ggtitle(paste0("TSS of all years at site ", site, ", depth ", depth, " m"))
+  
+ggplotly(a) 
+}, site_depths$Site, site_depths$Depth_m)
+
+htmltools::tagList(unname(all_plot_list))
+
+```
+
 
 ```{r Make new CSV with current and historic files}
 
@@ -130,7 +264,7 @@ write.csv(staged_edi, "tss_2025_2026.csv", row.names = F)
 ```{r Download files into folder}
 
 # Maintenance Log
-download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Data/DataNotYetUploadedToEDI/Raw_TSS/tss_maintenance_log.csv", "tss_maintenance_log.csv")
 
 # qaqc function
 download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Scripts/L1_functions/tss_create.R", "tss_qaqc_2025_2026.R")

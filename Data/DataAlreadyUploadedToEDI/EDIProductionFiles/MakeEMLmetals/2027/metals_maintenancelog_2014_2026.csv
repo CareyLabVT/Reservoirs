@@ -1,0 +1,204 @@
+,Reservoir,Site,Depth_m,Filter,DataStream,Sample_ID,Sample_Date,start_parameter,end_parameter,flag,notes
+1,FCR,100,0.1,T,Metals,15,7/22/2019,Mn_mgL,Mn_mgL,6,observation seems abnormally high.
+2,BVR,50,9,S,Metals,26,4/20/2020,Si_mgL,Si_mgL,6,observation seems abnormally high.
+3,FCR,50,5,T,Metals,7,7/20/2020,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+4,BVR,50,10,T,Metals,67,9/2/2020,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+5,FCR,200,0.1,T,Metals,17,10/5/2020,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+6,FCR,200,0.1,S,Metals,18,10/5/2020,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+7,FCR,100,0.1,T,Metals,15,11/2/2020,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+8,FCR,100,0.1,T,Metals,15,2/26/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+9,FCR,100,0.1,S,Metals,16,2/26/2021,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+10,FCR,100,0.1,T,Metals,15,3/22/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+11,FCR,100,0.1,S,Metals,16,3/22/2021,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+12,FCR,200,0.1,T,Metals,17,3/22/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+13,FCR,200,0.1,S,Metals,18,3/22/2021,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+14,FCR,100,0.1,T,Metals,15,4/16/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+15,FCR,100,0.1,S,Metals,16,4/16/2021,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+16,FCR,200,0.1,T,Metals,17,4/26/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+17,FCR,100,0.1,T,Metals,15,5/6/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+18,FCR,100,0.1,T,Metals,15,5/24/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+19,FCR,200,0.1,T,Metals,17,5/24/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+20,FCR,100,0.1,T,Metals,15,6/21/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+21,FCR,100,0.1,S,Metals,16,6/21/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+22,FCR,200,0.1,T,Metals,17,6/21/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+23,FCR,200,0.1,S,Metals,18,6/21/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+24,FCR,200,0.1,T,Metals,17,7/12/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+25,FCR,100,0.1,T,Metals,15,7/21/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+26,FCR,100,0.1,T,Metals,15,11/22/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+27,FCR,200,0.1,T,Metals,17,12/6/2021,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+28,BVR,50,9,S,Metals,26,2/6/2022,Mg_mgL,Mg_mgL,6,observation seems abnormally high.
+29,FCR,100,0.1,T,Metals,15,3/17/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+30,FCR,200,0.1,T,Metals,17,3/17/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+31,FCR,100,0.1,T,Metals,15,4/19/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+32,FCR,200,0.1,T,Metals,17,4/19/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+33,FCR,100,0.1,T,Metals,15,5/2/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+34,FCR,200,0.1,T,Metals,17,5/2/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+35,FCR,100,0.1,T,Metals,15,5/9/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+36,FCR,200,0.1,T,Metals,17,5/9/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+37,FCR,100,0.1,T,Metals,15,5/17/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+38,FCR,200,0.1,T,Metals,17,5/17/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+39,FCR,100,0.1,T,Metals,15,5/23/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+40,FCR,200,0.1,T,Metals,17,5/23/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+41,FCR,100,0.1,T,Metals,15,5/31/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+42,FCR,200,0.1,T,Metals,17,5/31/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+43,FCR,50,9,T,Metals,13,5/31/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+44,BVR,50,9,T,Metals,25,6/7/2022,Mg_mgL,Mg_mgL,6,observation seems abnormally high.
+45,FCR,100,0.1,T,Metals,15,6/7/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+46,FCR,100,0.1,T,Metals,15,6/13/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+47,FCR,200,0.1,T,Metals,17,6/13/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+48,FCR,100,0.1,T,Metals,15,6/20/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+49,FCR,200,0.1,T,Metals,17,6/20/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+50,BVR,50,3,T,Metals,21,6/20/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+51,BVR,50,8,T,Metals,69,6/20/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+52,FCR,50,8,T,Metals,11,6/20/2022,Ba_mgL,Ba_mgL,6,observation seems abnormally high.
+53,CCR,50,21,T,Metals,15,6/27/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+54,FCR,200,0.1,T,Metals,17,6/27/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+55,CCR,50,21,T,Metals,57,6/30/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+56,FCR,200,0.1,T,Metals,17,7/18/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+57,FCR,100,0.1,T,Metals,15,8/1/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+58,FCR,100,0.1,T,Metals,15,8/18/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+59,FCR,200,0.1,T,Metals,17,8/18/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+60,FCR,50,9,T,Metals,13,8/29/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+61,FCR,100,0.1,T,Metals,15,8/29/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+62,FCR,100,0.1,S,Metals,16,8/29/2022,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+63,FCR,100,0.1,T,Metals,15,9/13/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+64,FCR,100,0.1,T,Metals,15,9/26/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+65,FCR,200,0.1,T,Metals,17,9/26/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+66,FCR,200,0.1,T,Metals,17,10/17/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+67,FCR,200,0.1,T,Metals,17,11/28/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+68,FCR,100,0.1,T,Metals,15,12/12/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+69,FCR,200,0.1,T,Metals,17,12/12/2022,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+70,FCR,100,0.1,T,Metals,15,2/3/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+71,FCR,100,0.1,T,Metals,15,4/4/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+72,FCR,200,0.1,T,Metals,17,4/4/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+73,FCR,100,0.1,T,Metals,15,4/18/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+74,FCR,100,0.1,T,Metals,15,5/1/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+75,FCR,100,0.1,S,Metals,16,5/1/2023,Ba_mgL,Ba_mgL,6,observation seems abnormally high.
+76,FCR,100,0.1,T,Metals,15,5/8/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+77,FCR,100,0.1,T,Metals,15,5/16/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+78,FCR,200,0.1,T,Metals,17,5/22/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+79,FCR,200,0.1,T,Metals,17,5/29/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+80,FCR,100,0.1,T,Metals,15,6/5/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+81,FCR,100,0.1,T,Metals,15,6/14/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+82,FCR,100,0.1,T,Metals,15,6/19/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+83,FCR,100,0.1,T,Metals,15,6/26/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+84,FCR,100,0.1,T,Metals,15,7/3/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+85,FCR,50,1.6,T,Metals,3,7/10/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+86,FCR,100,0.1,T,Metals,15,7/10/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+87,FCR,100,0.1,T,Metals,15,7/17/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+88,FCR,100,0.1,T,Metals,15,7/24/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+89,FCR,200,0.1,T,Metals,17,7/24/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+90,FCR,50,3.8,T,Metals,5,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+91,FCR,50,5,T,Metals,7,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+92,FCR,50,6.2,T,Metals,9,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+93,FCR,50,8,T,Metals,11,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+94,FCR,100,0.1,T,Metals,15,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+95,BVR,50,3,S,Metals,22,7/31/2023,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+96,BVR,50,6,T,Metals,23,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+97,BVR,50,9,T,Metals,25,7/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+98,FCR,50,1.6,T,Metals,3,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+99,FCR,50,3.8,T,Metals,5,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+100,FCR,100,0.1,T,Metals,15,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+101,BVR,50,3,T,Metals,21,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+102,BVR,50,6,T,Metals,23,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+103,BVR,50,9,T,Metals,25,8/7/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+104,FCR,200,0.1,T,Metals,17,8/14/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+105,FCR,50,3.8,T,Metals,5,8/22/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+106,BVR,50,9,T,Metals,25,8/22/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+107,FCR,100,0.1,T,Metals,15,8/29/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+108,BVR,50,9,T,Metals,25,8/29/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+109,FCR,50,0.1,T,Metals,1,9/5/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+110,FCR,50,1.6,T,Metals,3,9/5/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+111,FCR,50,3.8,T,Metals,5,9/5/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+112,FCR,50,3.8,S,Metals,6,9/5/2023,Li_mgL,Ba_mgL,8,Filtered sample had particulates. Set to NA for improper procedure
+113,FCR,100,0.1,T,Metals,15,9/5/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+114,FCR,50,8,T,Metals,11,9/12/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+115,FCR,100,0.1,T,Metals,15,9/12/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+116,BVR,50,9,T,Metals,25,9/12/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+117,BVR,50,6,T,Metals,23,9/25/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+118,FCR,50,3.8,T,Metals,5,10/3/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+119,FCR,50,5,T,Metals,7,10/9/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+120,BVR,50,3,T,Metals,21,10/14/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+121,FCR,50,3.8,T,Metals,5,10/17/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+122,FCR,100,0.1,T,Metals,15,10/31/2023,Li_mgL,Ba_mgL,4,sample had particulates and was microwave digested. See digestion notebook
+123,BVR,50,9,T,Metals,25,6/7/2022,Sr_mgL,Sr_mgL,6,observation seems abnormally low.
+124,FCR,100,0.1,S,Metals,16,5/1/2023,Ba_mgL,Ba_mgL,6,observation seems abnormally high.
+125,FCR,100,0.1,S,Metals,16,12/4/2023,Na_mgL,Na_mgL,6,observation seems abnormally high.
+126,FCR,50,1.6,S,Metals,4,1/29/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+127,FCR,100,0.1,S,Metals,16,1/29/2024,Na_mgL,Na_mgL,6,observation seems abnormally high.
+128,FCR,50,8,S,Metals,12,3/18/2024,Al_mgL,Al_mgL,6,observation seems abnormally high.
+129,FCR,50,5,T,Metals,7,5/13/2024,K_mgL,K_mgL,6,observation seems abnormally high.
+130,FCR,50,3.8,S,Metals,6,5/13/2024,K_mgL,K_mgL,6,observation seems abnormally high.
+131,FCR,100,0.1,T,Metals,15,5/13/2024,Mg_mgL,Mg_mgL,6,observation seems abnormally high.
+132,FCR,100,0.1,S,Metals,16,5/13/2024,Mg_mgL,Mg_mgL,6,observation seems abnormally high.
+133,FCR,100,0.1,T,Metals,15,5/13/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+134,FCR,100,0.1,S,Metals,16,5/13/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+135,FCR,100,0.1,T,Metals,15,5/13/2024,Mn_mgL,Mn_mgL,6,observation seems abnormally high.
+136,FCR,100,0.1,S,Metals,16,5/13/2024,Mn_mgL,Mn_mgL,6,observation seems abnormally high.
+137,FCR,100,0.1,T,Metals,15,7/15/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+138,FCR,100,0.1,T,Metals,15,9/2/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+139,BVR,50,6,T,Metals,23,10/7/2024,Ca_mgL,Ca_mgL,6,observation seems abnormally high.
+140,BVR,50,6,S,Metals,24,10/7/2024,Ca_mgL,Ca_mgL,6,observation seems abnormally high.
+141,FCR,1,0.1,S,Metals,72,8/12/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+142,BVR,50,6,T,Metals,23,8/19/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+143,BVR,50,0.1,S,Metals,20,6/3/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+144,FCR,100,0.1,T,Metals,15,6/3/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+145,FCR,100,0.1,T,Metals,15,7/22/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+146,FCR,100,0.1,T,Metals,17,9/2/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+147,FCR,100,0.1,T,Metals,15,9/17/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+148,FCR,100,0.1,T,Metals,15,10/1/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+149,BVR,50,10,T,Metals,67,10/21/2024,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+150,FCR,100,0.1,S,Metals,16,12/3/2024,Cu_mgL,Cu_mgL,6,observation seems abnormally high.
+151,FCR,1,0.1,S,Metals,72,8/12/2024,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+152,FCR,50,3.8,S,Metals,6,2/24/2025,Al_mgL,Al_mgL,6,observation seems abnormally high.
+153,FCR,50,5,S,Metals,8,3/4/2025,K_mgL,K_mgL,6,observation seems abnormally low.
+154,FCR,100,0.1,T,Metals,15,3/10/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook. Dilution factor for this sample is 20.
+155,FCR,100,0.1,T,Metals,15,3/24/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+156,FCR,100,0.1,T,Metals,15,3/31/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+157,FCR,100,0.1,T,Metals,15,4/7/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+158,FCR,100,0.1,T,Metals,15,4/14/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+159,FCR,100,0.1,T,Metals,15,4/21/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+160,FCR,50,0.1,T,Metals,1,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+161,FCR,50,0.1,S,Metals,2,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+162,FCR,50,1.6,T,Metals,3,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+163,FCR,50,1.6,S,Metals,4,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+164,FCR,50,3.8,T,Metals,5,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+165,FCR,50,3.8,S,Metals,6,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+166,FCR,50,5,T,Metals,7,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+167,FCR,50,5,S,Metals,8,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+168,FCR,50,6.2,T,Metals,9,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+169,FCR,50,6.2,S,Metals,10,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+170,FCR,50,8,T,Metals,11,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+171,FCR,50,8,S,Metals,12,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+172,FCR,50,9,T,Metals,13,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+173,FCR,50,9,S,Metals,14,4/28/2025,Li_mgL,Ba_mgL,6,observation seems abnormally high.
+174,FCR,100,0.1,T,Metals,15,4/28/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+175,FCR,100,0.1,T,Metals,15,5/5/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+176,FCR,100,0.1,T,Metals,15,5/12/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+177,FCR,100,0.1,T,Metals,15,5/19/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+178,FCR,100,0.1,T,Metals,15,5/26/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+179,FCR,100,0.1,T,Metals,15,6/2/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+180,FCR,100,0.1,T,Metals,15,6/9/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+181,FCR,200,0.1,T,Metals,17,6/9/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+182,FCR,100,0.1,T,Metals,15,6/16/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+183,BVR,50,7,T,Metals,73,6/16/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+184,FCR,100,0.1,T,Metals,15,6/23/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+185,BVR,50,7,T,Metals,73,6/30/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+186,FCR,100,0.1,T,Metals,15,7/7/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+187,BVR,50,7,T,Metals,73,7/7/2025,Li_mgL,Ba_mgL,99,Sample had particulates and was microwave digested. See digestion notebook
+188,FCR,100,0.1,T,Metals,15,7/14/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+189,FCR,100,0.1,T,Metals,15,7/21/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+190,CCR,50,21,T,Metals,57,7/23/2025,Na_mgL,Na_mgL,6,observation seems abnormally high.
+191,FCR,50,9,T,Metals,13,7/28/2025,Fe_mgL,Fe_mgL,6,observation seems abnormally high.
+192,FCR,100,0.1,T,Metals,15,7/28/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+193,FCR,100,0.1,T,Metals,15,8/4/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+194,CCR,101,0.1,T,Metals,79,8/6/2026,Si_mgL,Si_mgL,6,observation seems abnormally low.
+195,CCR,101,0.1,S,Metals,80,8/6/2026,Si_mgL,Si_mgL,6,observation seems abnormally low.
+196,FCR,100,0.1,T,Metals,15,8/11/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+197,FCR,100,0.1,S,Metals,16,8/11/2025,Li_mgL,Ba_mgL,4,Sample had particulates and was microwave digested. See digestion notebook
+198,CCR,50,0.1,S,Metals,38,9/30/2025,Al_mgL,Al_mgL,6,observation seems abnormally high.
+199,CCR,50,0.1,S,Metals,38,12/2/2025,Na_mgL,Na_mgL,6,observation seems abnormally high.
+200,CCR,50,0.1,S,Metals,38,12/2/2025,Mg_mgL,Mg_mgL,6,observation seems abnormally low.
+201,CCR,50,0.1,S,Metals,38,12/2/2025,Ca_mgL,Ca_mgL,6,observation seems abnormally low.
+202,CCR,50,0.1,S,Metals,38,12/2/2025,Sr_mgL,Sr_mgL,6,observation seems abnormally low.
+203,CCR,50,0.1,S,Metals,38,12/2/2025,Ba_mgL,Ba_mgL,6,observation seems abnormally low.

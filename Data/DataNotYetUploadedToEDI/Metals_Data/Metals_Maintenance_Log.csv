@@ -333,3 +333,6 @@ CCR,50,0.1,S,Metals,38,12/2/2025,Mg_mgL,Mg_mgL,6,observation seems abnormally lo
 CCR,50,0.1,S,Metals,38,12/2/2025,Ca_mgL,Ca_mgL,6,observation seems abnormally low.
 CCR,50,0.1,S,Metals,38,12/2/2025,Sr_mgL,Sr_mgL,6,observation seems abnormally low.
 CCR,50,0.1,S,Metals,38,12/2/2025,Ba_mgL,Ba_mgL,6,observation seems abnormally low.
+FCR,50,0.1,T,Metals,1,7/20/2026,Li_mgL,Li_mgL,6,observation seems abnormally high.
+FCR,50,1.6,T,Metals,3,7/20/2026,Al_mgL,Al_mgL,6,observation seems abnormally high.
+FCR,100,0.1,S,Metals,16,6/22/2026,Mn_mgL,Mn_mgL,6,observation seems abnormally high.

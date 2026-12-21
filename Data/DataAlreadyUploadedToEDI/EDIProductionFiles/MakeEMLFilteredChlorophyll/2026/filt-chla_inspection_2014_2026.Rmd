@@ -7,7 +7,11 @@ output: html_document
 Last updated: 15 Jan 2025
 
 This is the visual inspection script for Filtered Chlorophyll. 
-If running for EDI Dayz, start at line 71 and update the pasta with the most recent staged version.
+If running for EDI Dayz as a Reviewer (or if you are using this script as downloaded from the EDI data package), start where it says "Reviewers start here" and update the pasta with the most recent staged version.
+
+As of 2026, you will need an EDI access key. Please put your own EDI access key in the "{r START-HERE-read-EDI-data}" chunk so that you can pull in the data. 
+
+There are dependencies to QAQC all the data. To see how the data was QAQC'ed, please reference the filt-chla_2014_2026.R script. 
 
 ## R Markdown Guide
 This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
@@ -31,7 +35,9 @@ source("~/GitHubRepos/CareyLabVT/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIPro
 **Read in Historical files from EDI**
 ```{r Read in Historical files from EDI, eval=FALSE, include=FALSE}
 
-all_chla <- filt_chla_qaqc(directory = "https://api.github.com/repos/CareyLabVT/Reservoirs/contents/Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw%20data%20from%20spec",
+all_chla <- filt_chla_qaqc(
+  #directory = "https://api.github.com/repos/CareyLabVT/Reservoirs/contents/Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw%20data%20from%20spec", #if pulling from GitHub
+  directory = paste0(here(), directory = "/Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw data from spec/"), # if loading from local files
  rack_map = "https://docs.google.com/spreadsheets/d/1N7he-0Z1gmSA5KjO96QA5tOeNXFcAKoVfAD1zix4qNk",
  filtering_log = "https://docs.google.com/spreadsheets/d/1xeF312vgwJn7d2UwN4qOD8F32ZGHE3Vv",
  final_vol_extract = 6,
@@ -40,26 +46,44 @@ all_chla <- filt_chla_qaqc(directory = "https://api.github.com/repos/CareyLabVT/
  #maintenance_file = here("Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"),
  historic_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/historic_filt_chla_2014_2022.csv",
  sample_times =  "https://docs.google.com/spreadsheets/d/1MbSN2G_NyKyXQUEzfMHmxEgZYI_s-VDVizOZM8qPpdg",
- outfile = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2025/filt-chla_2014_2025.csv"),
+ outfile = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2025/filt-chla_2014_2026.csv"),
  start_date = NULL,
  end_date = Sys.Date(),
  outputcheck_folder = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2026/outputcheck"))
 
-# directory = here("Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw data from spec/")
-#  rack_map = "https://docs.google.com/spreadsheets/d/1N7he-0Z1gmSA5KjO96QA5tOeNXFcAKoVfAD1zix4qNk"
-#  filtering_log = "https://docs.google.com/spreadsheets/d/1xeF312vgwJn7d2UwN4qOD8F32ZGHE3Vv"
-#  final_vol_extract = 6
-#  blank_vol_filt = 500
-#  maintenance_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"
-#  #maintenance_file = here("Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"),
-#  historic_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/historic_filt_chla_2014_2022.csv"
-#  sample_times =  "https://docs.google.com/spreadsheets/d/1MbSN2G_NyKyXQUEzfMHmxEgZYI_s-VDVizOZM8qPpdg"
-#  outfile = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2025/filt-chla_2014_2025.csv")
-#  start_date = NULL
-#  end_date = "2025-12-31"
-#  outputcheck_folder = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2025/outputcheck")
+# directory = "Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw data from spec/" # if loading from local files
+# rack_map = "https://docs.google.com/spreadsheets/d/1N7he-0Z1gmSA5KjO96QA5tOeNXFcAKoVfAD1zix4qNk"
+# filtering_log = "https://docs.google.com/spreadsheets/d/1xeF312vgwJn7d2UwN4qOD8F32ZGHE3Vv"
+# final_vol_extract = 6
+# blank_vol_filt = 500
+# maintenance_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"
+# #maintenance_file = "./Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"
+# historic_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/historic_filt_chla_2014_2022.csv"
+# sample_times =  "https://docs.google.com/spreadsheets/d/1MbSN2G_NyKyXQUEzfMHmxEgZYI_s-VDVizOZM8qPpdg"
+# outfile = "./Data/DataNotYetUploadedToEDI/Raw_chla/Filt_chla_L1.csv"
+# start_date = as.Date("2026-01-01")
+#  end_date = Sys.Date()
+#  outputcheck_folder = './Data/DataNotYetUploadedToEDI/Raw_chla/QAQC_check_folder'
 
 ```
+
+```{r site-descriptions-file}
+
+sites <- gsheet::gsheet2tbl('https://docs.google.com/spreadsheets/d/1TlQRdjmi_lzwFfQ6Ovv1CAozmCEkHumDmbg_L4A2e-8/edit?usp=sharing')
+
+trim_sites = function(data,sites){
+  data_res_site=data %>% #Create a Reservoir/Site combo column
+    mutate(res_site = trimws(paste0(Reservoir,Site)))
+  sites_merged = sites %>% #Filter to Sites that are in the dataframe
+    mutate(res_site = trimws(paste0(Reservoir,Site))) %>%
+    filter(res_site %in% data_res_site$res_site) %>%
+    select(-res_site)
+}
+
+sites_trimmed = trim_sites(all_chla, sites) 
+write.csv(sites_trimmed, "site_descriptions_updated.csv", row.names=F) #Write to file
+```
+
 
 ```{r run L1 script, eval=FALSE, include=FALSE}
 # source("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/refs/heads/master/Scripts/L1_functions/filt_chla_create.R")
@@ -67,18 +91,41 @@ all_chla <- filt_chla_qaqc(directory = "https://api.github.com/repos/CareyLabVT/
 ```
 
 
+Reviewers start here!
 START HERE FOR EDI DAYZ
 
 Skip or replace with published version if running for the first time
 
-```{r Read in data from EDI: START HERE}
+```{r START-HERE-read-EDI-data}
 #Replace this link with the new EDI pasta
 
-inUrl1  <- "https://pasta-s.lternet.edu/package/data/eml/edi/52/32/d321a924e9d6a839366647a8f942204e" 
+myEDIAccessKey=""   # put your access key between the quotes 
+
+# check for required access key
+if (myEDIAccessKey == ""){
+stop(paste0("A VALID EDI ACCESS KEY IS REQUIRED FOR THIS CODE TO DOWNLOAD THE NEEDED DATA \n",
+"Please set the myEDIAccessKey variable to a valid key and rerun this script"))
+}
+
+inUrl1  <- paste0("https://pasta-s.lternet.edu/package/data/eml/edi/52/47/650e36d307a7f7542a87a5ad38cb5dec","?key=",myEDIAccessKey) 
 infile1 <- tempfile()
-try(download.file(inUrl1,infile1,method="curl"))
+try(download.file(inUrl1,infile1,method="curl",extra=paste0(' -A "',getOption("HTTPUserAgent"),'"')))
 if (is.na(file.size(infile1))) download.file(inUrl1,infile1,method="auto")
-all_chla <- read_csv(infile1)
+
+all_chla <-read.csv(infile1,header=F 
+          ,skip=1
+            ,sep=","  
+        , col.names=c(
+                    "Reservoir",     
+                    "Site",     
+                    "DateTime",     
+                    "Depth_m",     
+                    "Rep",     
+                    "Chla_ugL",     
+                    "Pheo_ugL",     
+                    "Flag_DateTime",     
+                    "Flag_Chla_ugL",     
+                    "Flag_Pheo_ugL"    ), check.names=TRUE)
 
 ```
 **Check there are no NAs in Flag columns**
@@ -268,7 +315,7 @@ Flag_Pheo_ugL	3	    Duplicate check failed
 Flag_Pheo_ugL	4	    Pigment in extract below detection (<34 ug/L)  
 Flag_Pheo_ugL	45	  Pigment in extract below detection (<34 ug/L) and duplicate values were averaged  
 Flag_Pheo_ugL	5	    Duplicate values were averaged  
-```{r Subset to Current Year Only (2023) - Pheophytin}
+```{r Subset to Current Year Only - Pheophytin}
 #subset data to FCR and BVR
 chla_current <- chla_YMD %>% 
   subset((Year=="2026")) %>% 

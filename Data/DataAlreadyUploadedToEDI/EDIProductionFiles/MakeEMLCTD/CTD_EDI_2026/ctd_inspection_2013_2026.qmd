@@ -75,7 +75,7 @@ ctd_reprocessed <- ctd_QAQC(raw_downloads = here(ctd_folder, "RawDownloads"),
 
 ```
 
-## STEP 3: Quick gut checks for reprocessing
+## STEP 3: Quick gut checks for reprocessing (reviewers skip)
 
 ```{r Check all files have been processed}
 #| eval: false
@@ -110,10 +110,10 @@ write_csv(qaqc, "ctd_2013_2026.csv")
 # add text here to include the chunk when you render the html
 #| eval: false
 
-download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_CTD/CTD_Maintenance_Log.csv", "ctd_maintenancelog_2013_2025.csv")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_CTD/CTD_Maintenance_Log.csv", "ctd_maintenancelog_2013_2026.csv")
 
 # download QAQC file
-download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_CTD/CTD_code/ctd_QAQC.R", "ctd_qaqc_2018_2025.R")
+download.file("https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_CTD/CTD_code/ctd_QAQC.R", "ctd_qaqc_2018_2026.R")
 
 # The helper scripts need to be downloaded and zipped. Not sure how to do this in R
 
@@ -143,13 +143,13 @@ write.csv(sites_trimmed,"site_descriptions.csv", row.names=F) #Write to file
 
 ## STEP 4: REVIEWERS- load data from EDI
 
-REVIEWERS START HERE. Double check you have the right pasta link for the data package you are reviewing.
+REVIEWERS START HERE after loading packages in first chunk. Double check you have the right pasta link for the data package you are reviewing.
 
 ```{r read in EDI data}
 # Read in Data from GitHub
 ctd_edi <- read_csv("https://pasta-s.lternet.edu/package/data/eml/edi/1113/22/97c1b55fdb8308b18e63eb8eae9b9bfa")
 
-# for katie only: ctd_edi <- read_csv("~/GitHubRepos/CareyLabVT/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLCTD/CTD_EDI_2025/ctd_2013_2025.csv")
+# for katie only: ctd_edi <- read_csv("~/GitHubRepos/CareyLabVT/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLCTD/CTD_EDI_2026/ctd_2013_2026.csv")
 
 # Force the time zone to Eastern with Daylight savings observed
 

@@ -6,3 +6,7 @@ FCR,200, manual_Discharge, 2019-09-02 12:00:00, 2019-09-02 12:00:00, Flow_cms, F
 FCR,200, manual_Discharge, 2019-10-04 12:00:00, 2019-10-04 12:00:00, Flow_cms, Flow_cms,5, NA, Value suspect conditions not well captured by velocity float method
 FCR,200, manual_Discharge, 2019-10-30 12:00:00, 2019-10-30 12:00:00, Flow_cms, Flow_cms,3, NA, Value suspect conditions not well captured by flowmeter method
 CCR,500, manual_Discharge, 2021-09-23 12:00:00, 2021-09-23 12:00:00, Flow_cms, Flow_cms,5, NA, Value suspect conditions not well captured by velocity float method
+FCR,200, manual_Discharge, 2026-11-10 11:58:00, 2026-11-10 11:58:00, Flow_cms, Flow_cms,3,NA, Value suspect conditions not well captured by flowmeter method
+CCR,101, manual_Discharge, 2026-06-11 10:07:00, 2026-06-11 10:07:00, Flow_cms, Flow_cms,3, NA, Value suspect conditions not well captured by flowmeter method
+CCR,301, manual_Discharge, 2026-06-11 12:34:00, 2026-06-11 12:34:01, Flow_cms, Flow_cms,3, NA, Value suspect conditions not well captured by flowmeter method
+CCR,301, manual_Discharge, 2026-08-06 11:40:00, 2026-08-06 11:40:01, Flow_cms, Flow_cms,1,NA,Sensor malfunction value set to NA

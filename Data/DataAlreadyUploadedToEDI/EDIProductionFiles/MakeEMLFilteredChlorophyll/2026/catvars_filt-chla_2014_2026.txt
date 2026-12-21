@@ -1,4 +1,6 @@
 attributeName	code	definition
+Flag_DateTime	0	Value acceptable. No flag
+Flag_DateTime	1	Sampling time not recorded. Set to 12:00:00
 Flag_Chla_ugL	0	Value acceptable. No flag
 Flag_Chla_ugL	1	Sample below detection
 Flag_Chla_ugL	2	Sample not taken

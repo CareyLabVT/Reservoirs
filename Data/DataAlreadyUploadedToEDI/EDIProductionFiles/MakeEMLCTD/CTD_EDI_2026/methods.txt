@@ -13,8 +13,9 @@ SHORT CTD CASTS
 
 This list provides the dates on which we know the casts that were taken were much shorter than the maximum depth of the site on a given sampling day, but the profiler was not lowered to the maximum depth.
 Reservoir-Site:	Dates
-FCR-50:	9-September-2024, 23-September-2024, 7-October-2024, 19-November-2024, 25-August-2025
-CCR-50:	19-June-2024
+FCR-50:	9-September-2024, 23-September-2024, 7-October-2024, 19-November-2024, 25-August-2025, 3-November-2026, 10-November-2026
+BVR-50: 22-June-2026, 29-June-2026, 10-November-2026, 
+CCR-50:	19-June-2024, 25-June-2026
 
 
 CTD CALIBRATION
@@ -32,7 +33,7 @@ All casts from 2018-2022 were re-processed in the revision published in May 2024
 Due to the flagging protocol implemented by the maintenance log and QA/QC script, there were some casts where all observations were flagged as NAs due to battery issues. These casts subsequently appear to be duplicated, however, we left them in the dataset to denote that the QAQC was applied on those days, which occurred for CTD SN7809 2024-10-15 and 2022-12-12 at FCR.
 
 
-INSTRUMENTS, MANUAL, AND SERIAL NUMBERS USED DURING 2013 - 2025
+INSTRUMENTS, MANUAL, AND SERIAL NUMBERS USED DURING 2013 - 2026
 
 
 From 2013-2016, profiles were taken with our first CTD (serial number 4397) equipped with an SBE 43 Dissolved Oxygen sensor and an ECO FLNTU sensor for turbidity and chlorophyll. In spring 2017, this CTD had a major upgrade and received a new data recorder, pH/ORP sensor, and PAR sensor; all other sensors and pumps remained the same. As the CTD received a new motherboard with the data recorder upgrade, its serial number updated from 4397 to 7809. Thus, from 2017-2026, the serial number 7809 CTD was equipped with an SBE 43 Dissolved Oxygen sensor, an ECOFLNTU sensor for turbidity and chlorophyll, a PAR-LOG ICSW sensor for photosynthetically active radiation, and a SBE 27 pH and oxidation-reduction potential (ORP) sensor.
@@ -124,7 +125,8 @@ Wetlab ECO FLNTU sensor for turbidity and chlorophyll - SERIAL NO. FLNTU-7096 (2
 Wetlab ECO Triplet Scattering Fluorescence for CDOM, phycocyanin, and phycoerythrin- SERIAL NO. FL3-7350 (2022 - current)
 		
 		
-References:		
+References:	
+
 
 Manuilova, E., Schuetzenmeister, A., & Model, F. (2014). MCR: method comparison regression. R package version, 1(1).
 		

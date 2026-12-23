@@ -130,7 +130,7 @@ eml_file <- make_eml(path = folder,
          data.table.description = c("Manual Discharge Data",
                                     'Descriptions of sampling sites',
                                     'Manual Discharge Maintenance Log'),
-         temporal.coverage = c("2016-07-14", "2026-12-07"),
+         temporal.coverage = c("2016-07-14", "2026-12-22"),
          maintenance.description = "ongoing",
          user.id =  "ccarey",
          other.entity = c('manual-discharge_qaqc_2019_2026.R',
@@ -141,8 +141,8 @@ eml_file <- make_eml(path = folder,
                                       'Script used to collate 2019-2026 data for publication',
                                       'SOPs for discharge data collection and calculation using flowmeter, salt injection, velocity float, and bucket volumetric methods',
                                       'Example spreadsheet which demonstrates the float method and bucket volumetric method calculations') ,
-         #package.id = "edi.1017.23", #### this is the one that I need to change!!! For the staging environment
-         package.id = "edi.454.9", #### this is the one that I need to change!!! For the production environment
+         package.id = "edi.1017.24", #### this is the one that I need to change!!! For the staging environment
+         #package.id = "edi.454.10", #### this is the one that I need to change!!! For the production environment
          user.domain = 'EDI',
          write.file = T, ### write the file to the folder
          return.obj = T) ## return the object so we can get the package.id

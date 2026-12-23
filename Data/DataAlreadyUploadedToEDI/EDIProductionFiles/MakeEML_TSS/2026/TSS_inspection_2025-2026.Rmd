@@ -52,7 +52,7 @@ staged_edi <- tss_qaqc(data_file = gsheet_url,
 ## Date trimming variables for plotting
 start_date <- min(staged_edi$DateTime)
 end_date <- max(staged_edi$DateTime)
-start_trim_date <- as.POSIXct("2026-01-01")
+start_trim_date <- as.POSIXct("2025-09-01")
 end_trim_date <- as.POSIXct("2026-12-31")
 
 ```

@@ -51,19 +51,7 @@ all_chla <- filt_chla_qaqc(
  end_date = Sys.Date(),
  outputcheck_folder = here("Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLFilteredChlorophyll/2026/outputcheck"))
 
-# directory = "Data/DataNotYetUploadedToEDI/Raw_chla/chla_extraction/raw data from spec/" # if loading from local files
-# rack_map = "https://docs.google.com/spreadsheets/d/1N7he-0Z1gmSA5KjO96QA5tOeNXFcAKoVfAD1zix4qNk"
-# filtering_log = "https://docs.google.com/spreadsheets/d/1xeF312vgwJn7d2UwN4qOD8F32ZGHE3Vv"
-# final_vol_extract = 6
-# blank_vol_filt = 500
-# maintenance_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"
-# #maintenance_file = "./Data/DataNotYetUploadedToEDI/Raw_chla/Filt_Chla_Maintenance_Log.csv"
-# historic_file = "https://raw.githubusercontent.com/CareyLabVT/Reservoirs/master/Data/DataNotYetUploadedToEDI/Raw_chla/historic_filt_chla_2014_2022.csv"
-# sample_times =  "https://docs.google.com/spreadsheets/d/1MbSN2G_NyKyXQUEzfMHmxEgZYI_s-VDVizOZM8qPpdg"
-# outfile = "./Data/DataNotYetUploadedToEDI/Raw_chla/Filt_chla_L1.csv"
-# start_date = as.Date("2026-01-01")
-#  end_date = Sys.Date()
-#  outputcheck_folder = './Data/DataNotYetUploadedToEDI/Raw_chla/QAQC_check_folder'
+
 
 ```
 
@@ -251,7 +239,7 @@ ggplot(subset(chla_YMD, Site == 50), aes(x = Month, y = Pheo_ugL, col = Reservoi
   ggtitle("Range and Median of Range - Pheophytin")
 ```
 
-2024, July 1st seems to have a very high chla value. I am inclined to believe this is real, there was a large cyano bloom that date that was not captured on the EXO but can be seen on Flora - KKH
+2024, July 1st seems to have a very high chla value in FCR. I am inclined to believe this is real, there was a large cyano bloom that date that was not captured on the EXO but can be seen on Flora - KKH
 
 2025 - BVR has a very high value on Aug. 4 2025 - KKH ran this sample, it was definitely that high. 
 
@@ -281,13 +269,13 @@ ggplot(subset(chla_YMD, Site == 50), aes(x = Month, y = Pheo_ugL, col = Depth_gr
   theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = 'left') + 
   ggtitle("Phaeophytin - Median, by depth")
 ```
-**Flags**
+**Flags for Chlorophyll**
 attributeName	code	definition
 Flag_Chla_ugL	0	    Value acceptable. No flag  
-Flag_Chla_ugL	1	    Sample below detection  
+Flag_Chla_ugL	1	    Sample absorbance at 664nm before acid addition was <0.030, sample may be below detection  
 Flag_Chla_ugL	2	    Sample not taken  
 Flag_Chla_ugL	3	    Duplicate check failed  
-Flag_Chla_ugL	4   Pigment in extract below detection (<34 ug/L)
+Flag_Chla_ugL	4     Pigment in extract below detection (<34 ug/L)
 Flag_Chla_ugL	5	    Duplicate values were averaged
 Flag_Chla_ugL 6     Ratio of concentration before acid to conc after acid addition was greater than 1.72
 Flag_Chla_ugL 7     High turbidity values
@@ -307,9 +295,9 @@ ggplot(subset(chla_current), aes(x = DOY, y = Chla_ugL, pch = as.factor(Flag_Chl
   ggtitle("Current Year Timeseries")
 
 ```
-**Flags**
+**Flags for Pheophytin**
 Flag_Pheo_ugL	0	    Value acceptable. No flag  
-Flag_Pheo_ugL	1	    Sample below detection  
+Flag_Pheo_ugL	1	    Sample absorbance at 664nm before acid addition was <0.030, sample may be below detection 
 Flag_Pheo_ugL	2	    Sample not taken  
 Flag_Pheo_ugL	3	    Duplicate check failed  
 Flag_Pheo_ugL	4	    Pigment in extract below detection (<34 ug/L)  
@@ -344,6 +332,17 @@ Look at the duplicates:
 ggplot(subset(chla_YMD, Year >= 2026), aes(x = DateTime, y = Chla_ugL, col = as.factor(Rep))) +
   geom_point(size = 1) + 
   facet_grid(Reservoir ~., scales = "free_y") + 
+  ggtitle("Timeseries - Chlorophyll a")
+
+dup_dates <- all_chla |>
+  group_by(Reservoir, Site, DateTime, Depth_m) |>
+  filter(n() > 1) |>
+  arrange(Reservoir, Site, DateTime, Depth_m) |> 
+  ungroup()
+
+ggplot(subset(dup_dates, year(DateTime) == 2024), aes(x = DateTime, y = Chla_ugL, col = as.factor(Rep), shape = as.factor(Flag_Chla_ugL))) +
+  geom_point(size = 1) + 
+  facet_grid(Reservoir ~ Site, scales = "free_y") + 
   ggtitle("Timeseries - Chlorophyll a")
 ```
 

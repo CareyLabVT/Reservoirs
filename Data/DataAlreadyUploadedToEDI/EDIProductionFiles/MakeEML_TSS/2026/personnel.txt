@@ -2,7 +2,7 @@ givenName	middleInitial	surName	organizationName	electronicMailAddress	userId	ro
 Madeline	E.	Schreiber	Virginia Tech	mschreib@vt.edu	0000-0002-1858-7730	creator			
 Madeline	E.	Schreiber	Virginia Tech	mschreib@vt.edu	0000-0002-1858-7730	contact			
 Alicia	E.	Bateman	Virginia Tech	aebateman@vt.edu	0009-0000-1835-7911	creator			
-Theo	M.	Cluff	Virginia Tech	tcluff@vt.edu		creator			
+Theo	M.	Cluff	Virginia Tech	tcluff@vt.edu	0009-0000-7387-9296	creator			
 Adrienne	 	Breef-Pilz	Virginia Tech	abreefpilz@vt.edu	0000-0002-6759-0063	creator			
 Cayelan	C.	Carey	Virginia Tech	Cayelan@vt.edu	0000-0001-8835-4476	PI		Western Virginia Water Authority	
 Cayelan	C.	Carey	Virginia Tech	Cayelan@vt.edu	0000-0001-8835-4476	PI	RAISE: Building resilience to Earth system hazards: forecasting drinking water quality with real-time integrated catchment modeling	National Science Foundation	2438447

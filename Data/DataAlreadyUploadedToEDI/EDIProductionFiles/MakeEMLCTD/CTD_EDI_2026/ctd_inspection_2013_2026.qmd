@@ -149,7 +149,8 @@ REVIEWERS START HERE after loading packages in first chunk. Double check you hav
 # Read in Data from GitHub
 ctd_edi <- read_csv("https://pasta-s.lternet.edu/package/data/eml/edi/1113/22/97c1b55fdb8308b18e63eb8eae9b9bfa")
 
-# for katie only: ctd_edi <- read_csv("~/GitHubRepos/CareyLabVT/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLCTD/CTD_EDI_2026/ctd_2013_2026.csv")
+# for katie only: 
+#ctd_edi <-  read_csv("~/GitHubRepos/CareyLabVT/Reservoirs/Data/DataAlreadyUploadedToEDI/EDIProductionFiles/MakeEMLCTD/CTD_EDI_2026/ctd_2013_2026.csv")
 
 # Force the time zone to Eastern with Daylight savings observed
 
@@ -221,6 +222,7 @@ qaqc %>%
 
 ```{r plot functions}
 
+
 #Function to plot all data for a given year as a heatmap
 plot_var <- function(var_name, 
                      year, 
@@ -229,11 +231,17 @@ plot_var <- function(var_name,
                      site = c(10,20,30,40,50,51, 88,90)){
   var <- sym(var_name)
   flag <- sym(paste0("Flag_", var_name))
+  #some code to hopefully add a log scale for turbidity and conductivity
+trans <- if (var_name %in% c("Turbidity_NTU", "Cond_uScm", "SpCond_uScm")) {
+  "log10"
+} else {
+  "identity"
+}
   qaqc_plotly <- data %>%
     filter(Reservoir %in% reservoirs, Site %in% site, year(DateTime) %in% year) %>%
     sample_frac(.1) %>%
     ggplot(aes(x = datetime, y = Depth_m, color = !!var, shape = as.factor(!!flag))) +
-    scale_color_gradientn(colours = blue2green2red(100), na.value="gray") + #, trans = "log"
+    scale_color_gradientn(colours = blue2green2red(100), na.value="gray", trans = trans) + #, trans = "log"
     scale_y_reverse() +
     geom_point() +
     ggtitle(year) +
@@ -250,11 +258,17 @@ plot_var_sites <- function(var_name,
   
   var <- sym(var_name)
   flag <- sym(paste0("Flag_", var_name))
+    #some code to hopefully add a log scale for turbidity and conductivity
+trans <- if (var_name %in% c("Turbidity_NTU", "Cond_uScm", "SpCond_uScm")) {
+  "log10"
+} else {
+  "identity"
+}
   qaqc_plotly <- data %>%
     filter(Reservoir %in% reservoirs, Site %in% site, year(DateTime) %in% year) %>%
     sample_frac(.1) %>%
     ggplot(aes(x = datetime, y = Depth_m, color = !!var, shape = as.factor(!!flag))) +
-    scale_color_gradientn(colours = blue2green2red(100), na.value="gray") + #, trans = "log"
+    scale_color_gradientn(colours = blue2green2red(100), na.value="gray", trans = trans) + #, trans = "log"
     scale_y_reverse() +
     geom_point() +
     ggtitle(year) +

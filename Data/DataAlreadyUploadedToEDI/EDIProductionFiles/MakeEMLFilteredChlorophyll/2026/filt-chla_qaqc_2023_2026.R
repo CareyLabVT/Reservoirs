@@ -1030,7 +1030,7 @@ filt_chla_qaqc <- function(directory,
            DateTime = ymd_hms(paste0(DateTime," ",Time))) %>%
     mutate(Site = ifelse(Reservoir == "SNP" & Site == 50, 205, Site),
            Site = ifelse(Reservoir == "SNP" & Site == 40, 220, Site)) %>%
-    mutate(Site = ifelse(year(DateTime)==2022 & Site==1 & Reservoir=="BVR",40,Site)) |>    # change the site from 1 to 40 in BVR
+    mutate(Site = ifelse(year(DateTime)==2019 & Site==1 & Reservoir=="BVR",40,Site)) |>    # change the site from 1 to 40 in BVR
     select(Reservoir, Site, DateTime, Depth_m, Rep, Chla_ugL, Pheo_ugL,
            Flag_DateTime, Flag_Chla_ugL, Flag_Pheo_ugL)|>
     mutate_if(is.numeric, round, digits = 4)  # round to 4 digits

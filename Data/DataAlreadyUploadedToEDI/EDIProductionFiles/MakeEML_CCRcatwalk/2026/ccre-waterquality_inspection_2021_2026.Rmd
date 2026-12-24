@@ -312,9 +312,9 @@ The first row is the time for the first observation and then the subsequent obse
 
 # Because we can't have NAs for this for loop let's make a new df
  ccr2 <- current_df |>
-  select(DateTime, Record) |>
+  select(DateTime, RECORD) |>
    filter(DateTime>current_time_start)|>
-   drop_na(Record)
+   drop_na(RECORD)
 
   for(i in 2:length(ccr2$RECORD)){ #this identifies if there are any data gaps in the long-term record, and where they are by record number
     if( abs(ccr2$RECORD[i]-ccr2$RECORD[i-1])>1 & difftime(ccr2$DateTime[i], ccr2$DateTime[i-1], units="mins")>10){
@@ -485,11 +485,11 @@ Here we also get the daily average for each variable so we can make box plots an
 
 # Raw files
 current_raw <- raw%>%
-  filter(DateTime>=current_time_start & DateTime<current_time_end)%>%
+  filter(DateTime>=current_time_start, DateTime<current_time_end)%>%
   mutate(type = "raw")
 
 current <- current_df%>%
-  filter(DateTime>=current_time_start & DateTime<current_time_end)%>%
+  filter(DateTime>=current_time_start, DateTime<current_time_end)%>%
   mutate(type = "qaqc")%>%
   select(DateTime:CR3000Panel_Temp_C,type, -contains("adjusted"))
 ```
@@ -542,6 +542,7 @@ There are additional plots for depths that have more than one sensor such as at 
 
 ```{r Temp, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("Temp_C_[0-9A-Za-z]",colnames(current))))
 
 
@@ -630,7 +631,9 @@ colors3 <-c("1"="firebrick1", "2"="DarkOrange1", "EXO_1.5m"="yellow","3"="gold",
 ```{r Pressure Sensor, echo=FALSE, results='asis'}
 ### Plotting depth from pressure sensor 
    
-dx <- colnames(current|>select(grep("Depth_m",colnames(current))))
+# make a list of the columns
+dx <- c("EXOPressure_psi_1", "EXODepth_m_1", "EXOPressure_psi_9", "EXODepth_m_9", "LvlPressure_psi_13", "LvlDepth_m_13")
+
 
 # make the plots
 outputs <- lapply(dx, all_plot, data= current_df, raw_data = raw, reservoir = "CCR", y_lab = "Meters", y_lab2 = "Meters", Use_plotly=T)
@@ -662,11 +665,30 @@ output <- unlist(outputs, recursive = F)
   }  
 ```
 
+
+### Plot modeled Depth 
+```{r Plot Modeled Depth, echo=FALSE, results='asis'}
+
+# for current year
+ggplot(current, aes(x = DateTime, y = Modeled_Depth_m)) +
+  geom_scattermore(pointsize = 2) + 
+  ggtitle("Modeled Depth from the pt based on observed water level from WVWA for current year")
+  theme_bw()
+
+
+# for whole timeseries
+ggplot(current_df, aes(x = DateTime, y = Modeled_Depth_m)) +
+  geom_scattermore(pointsize = 2) + 
+  ggtitle("Modeled Depth from the pt based on observed water level from WVWA ")
+  theme_bw()
+```
+
+
 ### Dissolved Oxygen QAQC Plots
 
 ```{r DO, echo=FALSE, results='asis'}
 
-
+# make a list of the columns
 dx <- colnames(current%>%select(grep("DO_mgL|sat_percent",colnames(current))))
 
 # make the plots
@@ -704,6 +726,7 @@ output <- unlist(outputs, recursive = F)
 
 ```{r Check the EXO Chla and Blue Greens, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("Chla|BGAPC",colnames(current))))
 
 # make the plots
@@ -741,6 +764,7 @@ output <- unlist(outputs, recursive = F)
 
 ```{r fdom EXO sensor, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("fDOM",colnames(current))))
 
 # make the plots
@@ -777,6 +801,7 @@ output <- unlist(outputs, recursive = F)
 
 ```{r Cond Spcond and TDS, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("^EXOSpCond|^EXOCond|^EXOTDS",colnames(current))))
 
 # make the plots
@@ -815,6 +840,7 @@ output <- unlist(outputs, recursive = F)
 
 ```{r Turbidity, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("EXOTurbidity_FNU_1",colnames(current))))
 
 # make the plots
@@ -853,6 +879,7 @@ output <- unlist(outputs, recursive = F)
 
 ```{r Wiper, echo=FALSE, results='asis'}
 
+# make a list of the columns
 dx <- colnames(current%>%select(grep("Wiper_V|EXOBattery_V|power_V",colnames(current))))
 
 # make the plots

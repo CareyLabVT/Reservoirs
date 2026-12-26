@@ -34,4 +34,5 @@ SHR	carey lab controlled vocabulary
 GWR	carey lab controlled vocabulary
 CLY	carey lab controlled vocabulary
 SNP	carey lab controlled vocabulary
+SML	carey lab controlled vocabulary
 Virginia Tech Center for Ecosystem Forecasting	carey lab controlled vocabulary

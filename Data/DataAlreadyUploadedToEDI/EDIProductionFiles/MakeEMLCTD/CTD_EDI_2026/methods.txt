@@ -11,7 +11,8 @@ This data package includes the CTD data file (ctd_2013_2026.csv), quality assura
 
 SHORT CTD CASTS
 
-This list provides the dates on which we know the casts that were taken were much shorter than the maximum depth of the site on a given sampling day, but the profiler was not lowered to the maximum depth.
+This list provides sampling dates with casts significantly shallower than maximum site depth because the profiler was not lowered to the maximum depth.
+
 Reservoir-Site:	Dates
 FCR-50:	9-September-2024, 23-September-2024, 7-October-2024, 19-November-2024, 25-August-2025, 3-November-2026, 10-November-2026
 BVR-50: 22-June-2026, 29-June-2026, 10-November-2026, 
@@ -127,14 +128,15 @@ Wetlab ECO Triplet Scattering Fluorescence for CDOM, phycocyanin, and phycoeryth
 		
 References:	
 
-
 Manuilova, E., Schuetzenmeister, A., & Model, F. (2014). MCR: method comparison regression. R package version, 1(1).
-		
+
+
 Potapov S, Model F, Schuetzenmeister A, Manuilova E, Dufey F, Raymaekers J (2023). mcr: Method Comparison  Regression. R package version 1.3.2, <https://CRAN.R-project.org/package=mcr>.
-		
+
+
 Passing, H., and Bablok. 1983. A new biometrical procedure for testing the equality of measurements from two different analytical methods. Application of linear regression procedures for method comparison studies in clinical chemistry, Part I. Journal of Clinical Chemistry and Clinical Biochemistry 21:709-720.
 
 	
 Additional Notes:		
 
-Multiple whole-ecosystem experiments have been conducted at Falling Creek Reservoir, including intermittent operation of hypolimnetic oxygenation (HOx) and pulsed epilimnetic mixing (EM) engineering systems. We encourage you to contact the lead author of the data package for more information.
+Multiple whole-ecosystem experiments have been conducted at Falling Creek Reservoir, including intermittent operation of hypolimnetic oxygenation (HOx) and pulsed epilimnetic mixing (EM) engineering systems. Users are encouraged to contact the lead author of the data package for more information.

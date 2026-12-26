@@ -42,7 +42,11 @@ pacman::p_load(
   usethis
 )
 
+THIS_YEAR <- 2026 #Latest year of data
+```
 
+REVIEWERS IGNORE
+```{r source data}
 source("../../../../DataNotYetUploadedToEDI/Raw_CTD/CTD_code/ctd_QAQC.R")
 
 #list.files("../../../../DataNotYetUploadedToEDI/Raw_CTD/CTD_code/ctd_QAQC.R")
@@ -141,7 +145,7 @@ sites_trimmed = trim_sites(qaqc, sites)
 write.csv(sites_trimmed,"site_descriptions.csv", row.names=F) #Write to file
 ```
 
-## STEP 4: REVIEWERS- load data from EDI
+## STEP 4: REVIEWERS- load data from EDI or GitHub (package publishers)
 
 REVIEWERS START HERE after loading packages in first chunk. Double check you have the right pasta link for the data package you are reviewing.
 

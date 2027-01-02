@@ -244,6 +244,13 @@ current_plot_df <- bind_rows(current, current_raw)%>%
   
   # Create the current plotly so we can get the date of points out of range 
   
+  r <- range(qaqc_current[[Var]], na.rm = TRUE)
+  if (!all(is.finite(r))) r <- c(NA_real_, NA_real_)   # all-NA column
+  
+  pad <- diff(r) * 0.02
+  if (is.finite(pad) && pad == 0) pad <- max(abs(r[1]) * 0.01, 1e-6)  # constant series
+  ylim_cur <- c(r[1] - pad, r[2] + pad)
+  
   # Battery and cable power don't need to be interactive
 if(length(qaqc_current$DateTime)>0){
   if(grepl("Battery_V|power_V", Var)|Use_plotly==FALSE){
@@ -284,6 +291,7 @@ if(length(qaqc_current$DateTime)>0){
         geom_scattermore(data= qaqc_current, aes(x=DateTime, y=.data[[Var]], 
                                                  color=type), pointsize = 3)+
         ggtitle(paste0("Current: ",Var," ",reservoir," ",res_site)) +
+        coord_cartesian(ylim = ylim_cur) +
         labs(y = y_lab2,
              color = "Legend") +
         scale_color_manual(values = colors)+
@@ -331,6 +339,7 @@ if(length(qaqc_current$DateTime)>0){
           geom_point(data= qaqc_current, aes(x=DateTime, y=.data[[Var]], 
                                              color=type, shape = as.factor(.data[[paste0("Flag_",Var)]])))+
           ggtitle(paste0("Current: ",Var," ",reservoir," ",res_site)) +
+          coord_cartesian(ylim = ylim_cur) +
           labs(y = y_lab2,
                color = "Legend") +
           scale_color_manual(values = colors)+
